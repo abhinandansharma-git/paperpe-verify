@@ -31,3 +31,11 @@ You can already investigate individual cases using [SEC EDGAR](https://www.sec.g
 **[Would you buy this report? Answer yes or no privately](https://docs.google.com/forms/d/e/1FAIpQLSfq7lDTGLpGJshka3EWojkwxSA3YSnTsyl6OCPUSrVPehCdJA/viewform)**
 
 Use a work Google account matching your business domain. Google verifies your email and limits submissions to one per account. PaperPe uses responses only to assess demand and remove duplicates. Please keep files, account details and confidential information out of the form and public issues. For removal, contact founder@paperpe.in.
+
+## Worked examples on PaperPe
+
+- [Check what was available at decision time](https://paperpe.in/blog/detect-look-ahead-bias)
+- [Reconstruct a two-stock ranking](https://paperpe.in/blog/why-stock-backtests-go-wrong)
+- [Compare a provider export with Apple's filings](https://paperpe.in/blog/sec-edgar-vs-data-providers)
+- [Trace two versions of Microsoft's diluted EPS](https://paperpe.in/blog/point-in-time-vs-restated-financials)
+- [Triage a historical fundamentals CSV](https://paperpe.in/blog/validate-stock-fundamentals-csv)
