@@ -4,6 +4,8 @@
 
 Apple’s fiscal 2018 diluted EPS appears as **$11.91** in one filing and **$2.98** in a later one. Its four-for-one split explains the scale of the difference. Which share basis does your backtest use?
 
+Browse the data on [Hugging Face](https://huggingface.co/datasets/Paperpe/paperpe-verify-annual-eps) or [Kaggle](https://www.kaggle.com/datasets/paperpe/paperpe-verify-annual-eps). See [publishing notes](PUBLISHING.md) for the refresh process.
+
 ![Annual diluted EPS by issuer, with comparable periods split into different and matching values](research/chart.svg)
 
 One block represents one fiscal period. Counts show differences out of all comparisons for each issuer. This selected panel includes split histories and cannot represent the wider market. [Latest observations](research/README.md) · [Weekly archive](research/weekly/)
