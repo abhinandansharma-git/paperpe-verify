@@ -7,6 +7,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from research import HEADER, PANEL
+import issuers
 
 ROOT = Path('research')
 SITE = Path('_site')
@@ -96,6 +97,10 @@ The ten issuers include known split histories. Differences can reflect changes i
     svg = chart(panel)
     (ROOT/'chart.svg').write_text(svg, encoding='utf-8')
     SITE.mkdir(exist_ok=True)
+    issuers.build(SITE, panel, day)
+    directory = ''.join(
+        f'<a href="{ticker.lower()}.html">{issuers.NOTES[ticker][0]} <small>{ticker} · {sum(changed(r) for r in panel if r[0] == ticker)} differences</small></a>'
+        for ticker in sorted(PANEL, key=lambda t: issuers.NOTES[t][0]))
     for file in ('panel.csv', 'comparisons.csv', 'chart.svg'):
         shutil.copyfile(ROOT/file, SITE/file)
     shutil.copyfile('social.png', SITE/'social.png')
@@ -111,13 +116,15 @@ The ten issuers include known split histories. Differences can reflect changes i
             rows += f'<td><a href="{r[i+2]}">${r[i]}<small>{r[i-1]}</small></a></td>'
         rows += '</tr>\n'
     page = Path('site.html').read_text(encoding='utf-8')
-    for key, value in dict(base=BASE, repo=REPO, date=day, rows=rows, summary=summary, history=history,
+    for key, value in dict(base=BASE, repo=REPO, date=day, rows=rows, summary=summary, history=history, directory=directory,
                            count=len(diff), total=len(panel), skipped=int(meta['excluded']), chart=svg).items():
         page = page.replace('@@'+key+'@@', str(value))
     if '@@' in page:
         raise ValueError('Unresolved template')
     (SITE/'index.html').write_text(page, encoding='utf-8')
-    (SITE/'sitemap.xml').write_text(f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{BASE}</loc><lastmod>{day}</lastmod></url></urlset>')
+    locations = [BASE] + [BASE + ticker.lower() + '.html' for ticker in PANEL]
+    entries = ''.join(f'<url><loc>{url}</loc><lastmod>{day}</lastmod></url>' for url in locations)
+    (SITE/'sitemap.xml').write_text(f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{entries}</urlset>')
     path = Path('README.md')
     text = path.read_text(encoding='utf-8')
     if datetime.now(timezone.utc) >= END:

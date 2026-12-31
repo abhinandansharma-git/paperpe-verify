@@ -36,5 +36,12 @@ class Publication(unittest.TestCase):
         self.assertEqual(json.loads((SITE/'panel.json').read_text()), [dict(zip(HEADER, r)) for r in rows])
         self.assertEqual(page.count('<tr><th scope="row">'), sum(map(changed, rows)))
         self.assertNotIn('@@', page)
-        ElementTree.parse(SITE/'sitemap.xml')
-        self.assertEqual({p.name for p in SITE.iterdir()}, {'panel.json','panel.csv','comparisons.csv','chart.svg','social.png','sitemap.xml','index.html'})
+        names = {ticker.lower()+'.html' for ticker in PANEL}
+        urls = ElementTree.parse(SITE/'sitemap.xml').findall('.//{*}loc')
+        self.assertEqual({u.text.rsplit('/',1)[-1] for u in urls}, names | {''})
+        for name in names:
+            self.assertIn(f'href="{name}"', page)
+            html = (SITE/name).read_text(encoding='utf-8')
+            self.assertIn('#the-proposed-report', html)
+            self.assertIn('rel="canonical"', html)
+        self.assertEqual({p.name for p in SITE.iterdir()}, names | {'panel.json','panel.csv','comparisons.csv','chart.svg','social.png','sitemap.xml','index.html'})

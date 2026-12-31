@@ -8,6 +8,8 @@ permissions:
 concurrency: sec-weekly
 jobs:
   update:
+    outputs:
+      revision: ${{ steps.revision.outputs.sha }}
     if: github.repository == 'abhinandansharma-git/paperpe-verify' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -26,6 +28,8 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh annual diluted EPS comparisons"
           git push origin HEAD:main
+      - id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
           path: _site
@@ -44,3 +48,51 @@ jobs:
     steps:
       - id: publish
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+  datasets:
+    needs: [update, deploy]
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: kaggle
+            package: kaggle==2.2.6
+          - target: huggingface
+            package: huggingface_hub==2.9.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.update.outputs.revision }}
+          persist-credentials: false
+      - name: Validate public dataset packages
+        run: python3 -B mirrors.py check
+      - name: Install pinned publisher in isolated environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/publisher"
+          "$RUNNER_TEMP/publisher/bin/python" -m pip install --quiet "${{ matrix.package }}"
+      - name: Synchronize and verify public data
+        env:
+          KAGGLE_USERNAME: ${{ matrix.target == 'kaggle' && vars.KAGGLE_USERNAME || '' }}
+          KAGGLE_API_TOKEN: ${{ matrix.target == 'kaggle' && secrets.KAGGLE_API_TOKEN || '' }}
+          HF_USERNAME: ${{ matrix.target == 'huggingface' && vars.HF_USERNAME || '' }}
+          HF_TOKEN: ${{ matrix.target == 'huggingface' && secrets.HF_TOKEN || '' }}
+        run: |
+          set -eu
+          target="${{ matrix.target }}"
+          if [ "$target" = kaggle ]; then
+            configured="${KAGGLE_USERNAME:+${KAGGLE_API_TOKEN:+yes}}"
+            "$RUNNER_TEMP/publisher/bin/python" -c "import importlib.util; assert importlib.util.find_spec('kaggle')"
+          else
+            configured="${HF_USERNAME:+${HF_TOKEN:+yes}}"
+            "$RUNNER_TEMP/publisher/bin/python" -c "import huggingface_hub"
+          fi
+          if [ "$configured" != yes ]; then
+            echo "::warning::$target publication inactive. Missing publisher handle or token."
+            echo "**$target** · Package checked. No upload. Publisher setup required." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          "$RUNNER_TEMP/publisher/bin/python" -B mirrors.py "$target"
+          echo "**$target** · Public dataset verified." >> "$GITHUB_STEP_SUMMARY"
