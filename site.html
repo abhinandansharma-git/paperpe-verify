@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEC diluted EPS history | Compare 10-K filings · PaperPe Verify</title>
+<meta name="description" content="Check annual diluted EPS across original and later SEC filings for ten US issuers. Explore source links, download free CSV or JSON data and review backtesting pitfalls.">
+<link rel="canonical" href="@@base@@">
+<meta property="og:title" content="PaperPe Verify · Same year, different EPS?">
+<meta property="og:description" content="Compare annual diluted EPS across SEC filings with free, reproducible weekly datasets.">
+<meta property="og:url" content="@@base@@"><meta property="og:type" content="website">
+<meta property="og:image" content="@@base@@social.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"Annual diluted earnings per share across SEC filings","description":"Earliest and latest eligible annual 10-K and 10-K/A diluted EPS observations for ten selected issuers since fiscal 2014.","url":"@@base@@","dateModified":"@@date@@","creator":{"@type":"Organization","name":"PaperPe"},"distribution":[{"@type":"DataDownload","encodingFormat":"text/csv","contentUrl":"@@base@@panel.csv"},{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"@@base@@panel.json"}]}</script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#122337;font:17px/1.55 system-ui,sans-serif}header{background:#101c2a;color:#f6f5ef}nav,section,footer{max-width:1100px;margin:auto;padding:32px 5%}nav,footer{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}nav{border-bottom:1px solid #394655}nav strong{font-size:21px}em,header a{color:#ffca74}em{font-style:normal}a{color:#095979;text-underline-offset:4px}a:hover{text-decoration-thickness:3px}.hero{display:grid;grid-template-columns:1fr 1.15fr;gap:30px;align-items:center;padding-block:52px}svg{width:100%;display:block}figure{margin:0}figcaption,small{font-size:14px;display:block}figcaption{color:#b9cadc;text-align:center}h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.04;margin:12px 0}h1{font-size:clamp(43px,5vw,62px);letter-spacing:-2px}h2{font-size:37px}p{max-width:72ch}.tag{font:600 13px monospace;text-transform:uppercase;letter-spacing:1px}.links{display:flex;gap:10px;flex-wrap:wrap}.links a{background:#ffca74;color:#101c2a;font-size:14px;font-weight:bold;text-decoration:none;border-radius:6px;padding:11px 14px}.links a:hover{background:white}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #d6dbdc;padding:10px 5px}th:first-child{text-align:left}thead{background:#153147;color:white;font-size:14px}th:first-child{padding-left:12px}td:last-child,thead th:last-child{padding-right:12px}tbody tr:hover{background:#fff}td small{color:#435363}select{font:inherit;padding:5px;background:white;border:1px solid #607081;border-radius:4px}details,footer{border-top:1px solid #c8cecf}details{padding:20px 0}summary{cursor:pointer;font-weight:700}#filter{margin-bottom:18px}code{overflow-wrap:anywhere}output{margin-left:12px}
+@media(max-width:800px){.hero{grid-template-columns:1fr;padding-block:30px}table,td small,thead{font-size:clamp(11px,3vw,14px)}th,td{padding:10px 2px}th:first-child{padding-left:4px}td:last-child,thead th:last-child{padding-right:4px}section{padding-inline:4%}nav strong{font-size:18px}}
+</style></head>
+<body><header><nav><strong><em>PaperPe</em> Verify</strong><a href="@@repo@@">View on GitHub ↗</a></nav>
+<section class="hero"><div><span class="tag">SEC filings · @@date@@ UTC</span>
+<h1>Same year,<br><em>different EPS?</em></h1>
+<p>For <b>@@count@@ of @@total@@</b> annual periods, the earliest and latest filings in our sample show different diluted earnings per share.</p>
+<div class="links"><a href="panel.csv" download>Full CSV ↓</a><a href="panel.json" download>JSON ↓</a><a href="comparisons.csv" download>Differences CSV ↓</a></div></div>
+<figure>@@chart@@<figcaption>Each block is one fiscal period. Counts show differences out of all comparable periods for that issuer.</figcaption></figure></section></header>
+<main><section><span class="tag">Filing explorer · USD per share</span><h2>Follow the numbers</h2>
+<p>Each EPS value below links to its SEC filing index. Open the annual report and compare the same fiscal year across both documents. A stock split can change historical EPS without changing total earnings.</p>
+<p>We selected ten issuers including companies with split histories. This sample cannot estimate how often the market changes reported EPS.</p>
+<div id="filter" hidden><label>Issuer <select><option value="">All issuers</option></select></label><output aria-live="polite"></output></div>
+<table aria-label="Periods with different reported diluted EPS"><thead><tr><th>Issuer</th><th>Period end</th><th>Earlier EPS</th><th>Later EPS</th></tr></thead><tbody>@@rows@@</tbody></table>
+</section>
+<section><h2>Before you backtest</h2>
+<p>Apple reported diluted EPS of $11.91 for fiscal 2018. Its <a href="https://www.sec.gov/Archives/edgar/data/320193/000032019320000096/aapl-20200926.htm">2020 report</a> describes a four-for-one split. Dividing $11.91 by four gives $2.9775, which rounds to $2.98. Check the share basis before comparing a historical price with a later EPS value.</p>
+<details open><summary>How the panel is built</summary><p>We group SEC Companyfacts observations for <code>us-gaap:EarningsPerShareDiluted</code> in USD per share by issuer and exact fiscal dates. Periods span 350–380 days and end in 2014 or later. We compare the first and last eligible 10-K or 10-K/A on distinct filing dates. We excluded @@skipped@@ ambiguous periods. Intermediate changes may disappear in this comparison.</p>
+<p>Filing dates do not establish the first public release time. The data cannot by itself prove look-ahead bias, a restatement or a vendor error. <a href="@@repo@@/blob/main/CHECKLIST.md">Read the audit checklist</a>.</p></details>
+<details open><summary>Weekly research archive</summary><p>@@summary@@</p><ul>@@history@@</ul></details>
+<a href="@@repo@@#the-proposed-report">About the PaperPe Verify study</a></section></main>
+<footer><strong>PaperPe Verify</strong><a href="@@repo@@/blob/main/research.py">Reproduce the research</a><a href="https://www.sec.gov/search-filings/edgar-application-programming-interfaces">SEC data source</a></footer>
+<script>
+const rows=[...document.querySelectorAll('tbody tr')], select=document.querySelector('select');
+for(const ticker of [...new Set(rows.map(r=>r.cells[0].textContent))].sort()) select.add(new Option(ticker,ticker));
+function filter(){let n=0; for(const r of rows){r.hidden=!!select.value && r.cells[0].textContent!==select.value;if(!r.hidden)n++}document.querySelector('output').textContent=n+' of '+rows.length+' periods'}
+select.onchange=filter;filter();document.getElementById('filter').hidden=false;
+</script></body></html>

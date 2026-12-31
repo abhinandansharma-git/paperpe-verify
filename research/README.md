@@ -6,7 +6,9 @@ These are differences between filings. A stock split, for example, can change co
 
 [Download all differences](comparisons.csv) · [Method and checklist](../CHECKLIST.md) · [Study details](../README.md)
 
-## Ten examples with filing indexes
+[Complete panel](panel.csv) · [Weekly archive](weekly/) · [Explore the data](https://abhinandansharma-git.github.io/paperpe-verify/)
+
+## Selected examples with filing indexes
 
 Issuer | Period end | Earlier USD/share | Later USD/share | Earlier filing | Later filing
 ---|---|---:|---:|---|---

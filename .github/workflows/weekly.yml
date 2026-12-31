@@ -8,7 +8,7 @@ permissions:
 concurrency: sec-weekly
 jobs:
   update:
-    if: github.repository == 'abhinandansharma-git/paperpe-verify' && github.ref == 'refs/heads/main'
+    if: github.repository == 'abhinandansharma-git/paperpe-verify' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -17,10 +17,30 @@ jobs:
         run: |
           python3 -B -m unittest
           python3 -B research.py
+          python3 -B publish.py
+          python3 -B -m unittest
           head -n 3 research/README.md >> "$GITHUB_STEP_SUMMARY"
       - name: Publish only completed research
         run: |
-          git add -- research/README.md research/comparisons.csv
+          git add -- README.md research/README.md research/comparisons.csv research/panel.csv research/snapshot.json research/weekly research/chart.svg
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh annual diluted EPS comparisons"
           git push origin HEAD:main
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: _site
+          retention-days: 1
+  deploy:
+    needs: update
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

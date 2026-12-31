@@ -1,0 +1,40 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from xml.etree import ElementTree
+from publish import read, changed, delta, chart, PANEL, ROOT, SITE, HEADER
+
+
+class Publication(unittest.TestCase):
+    def test_public_panel(self):
+        rows = read(ROOT/'panel.csv')
+        self.assertEqual(set(PANEL), {r[0] for r in rows})
+        self.assertEqual(list(filter(changed, rows)), read(ROOT/'comparisons.csv'))
+        self.assertTrue(any(not changed(r) for r in rows))
+        self.assertEqual(len(ElementTree.fromstring(chart(rows)).findall('.//{*}rect')), len(rows)+1)
+
+    def test_reject_tampering(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/'test.csv'
+            good = (ROOT/'panel.csv').read_text()
+            for bad in (good.replace('www.sec.gov', 'example.org', 1), good + good.splitlines()[1] + '\n'):
+                path.write_text(bad)
+                with self.assertRaises(ValueError):
+                    read(path)
+
+    def test_weekly_delta(self):
+        rows = read(ROOT/'panel.csv')
+        updated = rows[1][:-1] + ['new']
+        self.assertIn('1 added · 1 updated · 1 removed', delta([updated, rows[2]], rows[:2]))
+        self.assertIn('0 added · 0 updated · 0 removed', delta(rows, rows))
+
+    @unittest.skipUnless((SITE/'index.html').exists(), 'Site checked after rendering')
+    def test_render(self):
+        page = (SITE/'index.html').read_text(encoding='utf-8')
+        rows = read(ROOT/'panel.csv')
+        self.assertEqual(json.loads((SITE/'panel.json').read_text()), [dict(zip(HEADER, r)) for r in rows])
+        self.assertEqual(page.count('<tr><th scope="row">'), sum(map(changed, rows)))
+        self.assertNotIn('@@', page)
+        ElementTree.parse(SITE/'sitemap.xml')
+        self.assertEqual({p.name for p in SITE.iterdir()}, {'panel.json','panel.csv','comparisons.csv','chart.svg','social.png','sitemap.xml','index.html'})

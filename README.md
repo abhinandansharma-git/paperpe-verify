@@ -1,14 +1,22 @@
-# PaperPe Verify · Can your backtest see the future?
+# PaperPe Verify · SEC filing data for backtesting
 
-**Free SEC research** · [Ten filing comparisons](research/README.md) · [Download the CSV](research/comparisons.csv) · [Audit checklist and methodology](CHECKLIST.md)
+**[Explore the filings](https://abhinandansharma-git.github.io/paperpe-verify/)** · [Full CSV](https://abhinandansharma-git.github.io/paperpe-verify/panel.csv) · [JSON](https://abhinandansharma-git.github.io/paperpe-verify/panel.json) · [Differences CSV](research/comparisons.csv) · [Audit checklist](CHECKLIST.md)
+
+Apple’s fiscal 2018 diluted EPS appears as **$11.91** in one filing and **$2.98** in a later one. Its four-for-one split explains the scale of the difference. Which share basis does your backtest use?
+
+![Annual diluted EPS by issuer, with comparable periods split into different and matching values](research/chart.svg)
+
+One block represents one fiscal period. Counts show differences out of all comparisons for each issuer. This selected panel includes split histories and cannot represent the wider market. [Latest observations](research/README.md) · [Weekly archive](research/weekly/)
 
 The [weekly study](https://github.com/abhinandansharma-git/paperpe-verify/actions/workflows/weekly.yml) compares reported annual diluted earnings per share across ten selected US issuers. Each observation links to two SEC filings. Start with the evidence, then decide whether the same check across your own data would be useful.
 
+<!-- survey -->
 **Would your business pay US$19 once to check a fundamentals CSV covering up to 100 US companies?**
 
 [Record your team's purchase intent in Google Forms](https://docs.google.com/forms/d/e/1FAIpQLSfq7lDTGLpGJshka3EWojkwxSA3YSnTsyl6OCPUSrVPehCdJA/viewform) · Open through 29 January 2027, 16:15 UTC.
 
 This is a 30-day demand study by [PaperPe](https://paperpe.in). The report has not been built. There is no payment, binding order, subscription or sales call.
+<!-- end survey -->
 
 ## A quick check for look-ahead bias
 
@@ -28,9 +36,30 @@ Your authorised CSV would stay on your computer. The report would compare suppor
 
 You can already investigate individual cases using [SEC EDGAR](https://www.sec.gov/edgar/search/) and the [SEC financial data APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). We want to know whether a single report across your portfolio would save enough work to buy.
 
+<!-- survey -->
 **[Would you buy this report? Answer yes or no privately](https://docs.google.com/forms/d/e/1FAIpQLSfq7lDTGLpGJshka3EWojkwxSA3YSnTsyl6OCPUSrVPehCdJA/viewform)**
 
 Use a work Google account matching your business domain. Google verifies your email and limits submissions to one per account. PaperPe uses responses only to assess demand and remove duplicates. Please keep files, account details and confidential information out of the form and public issues. For removal, contact founder@paperpe.in.
+
+<!-- end survey -->
+
+## Use the data
+
+Each row identifies the issuer, CIK, fiscal start and end dates, then the earliest and latest eligible filing dates, diluted EPS in USD per share, accession numbers and SEC links. Keep CIKs and accession numbers as text. Dates use YYYY-MM-DD. The downloaded JSON uses strings to preserve precision.
+
+```python
+import json
+from decimal import Decimal
+from urllib.request import urlopen
+
+with urlopen("https://abhinandansharma-git.github.io/paperpe-verify/panel.json", timeout=15) as response:
+    panel = json.load(response)
+for row in panel:
+    if Decimal(row["earlier_usd_per_share"]) != Decimal(row["later_usd_per_share"]):
+        print(row["issuer_label"], row["end"], row["earlier_link"], row["later_link"])
+```
+
+Run `python3 -B -m unittest` and `python3 -B publish.py` to rebuild the site from committed data. The Monday workflow refreshes the panel first with `research.py` and publishes only after validation. [Check the latest run](https://github.com/abhinandansharma-git/paperpe-verify/actions/workflows/weekly.yml).
 
 ## Worked examples on PaperPe
 
