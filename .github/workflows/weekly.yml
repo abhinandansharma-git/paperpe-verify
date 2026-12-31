@@ -1,6 +1,11 @@
 name: Weekly SEC filing comparisons
 on:
   workflow_dispatch:
+    inputs:
+      reuse_snapshot:
+        description: Publish the validated snapshot already on main without fetching SEC filings
+        type: boolean
+        default: false
   schedule:
     - cron: '23 12 * * 1'
 permissions:
@@ -18,7 +23,7 @@ jobs:
       - name: Test comparisons and fetch the panel
         run: |
           python3 -B -m unittest
-          python3 -B research.py
+          if [ "${{ inputs.reuse_snapshot }}" != "true" ]; then python3 -B research.py; fi
           python3 -B publish.py
           python3 -B -m unittest
           head -n 3 research/README.md >> "$GITHUB_STEP_SUMMARY"

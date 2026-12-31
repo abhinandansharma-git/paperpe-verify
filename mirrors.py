@@ -243,4 +243,13 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as exc:
-        sys.exit(f"Mirror failed ({type(exc).__name__}). Check permissions, source files and public indexing.")
+        # Avoid dumping request URLs, headers or provider response bodies in public logs.
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        frames = []
+        trace = exc.__traceback__
+        while trace:
+            if trace.tb_frame.f_code.co_filename == __file__:
+                frames.append(f"{trace.tb_frame.f_code.co_name}:{trace.tb_lineno}")
+            trace = trace.tb_next
+        code = f" HTTP {status}" if isinstance(status, int) else ""
+        sys.exit(f"Mirror failed ({type(exc).__name__}{code}) in {' > '.join(frames)}. Check permissions, source files and public indexing.")
