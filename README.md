@@ -1,5 +1,9 @@
 # PaperPe Verify · Can your backtest see the future?
 
+**Free SEC research** · [Ten filing comparisons](research/README.md) · [Download the CSV](research/comparisons.csv) · [Audit checklist and methodology](CHECKLIST.md)
+
+The [weekly study](https://github.com/abhinandansharma-git/paperpe-verify/actions/workflows/weekly.yml) compares reported annual diluted earnings per share across ten selected US issuers. Each observation links to two SEC filings. Start with the evidence, then decide whether the same check across your own data would be useful.
+
 **Would your business pay US$19 once to check a fundamentals CSV covering up to 100 US companies?**
 
 [Record your team's purchase intent in Google Forms](https://docs.google.com/forms/d/e/1FAIpQLSfq7lDTGLpGJshka3EWojkwxSA3YSnTsyl6OCPUSrVPehCdJA/viewform) · Open through 29 January 2027, 16:15 UTC.
