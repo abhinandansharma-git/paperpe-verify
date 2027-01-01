@@ -235,7 +235,10 @@ def hub_matches(ref, data):
 
 def verify(platform, ref, data):
     # Anonymous requests only. Retry indexing delays, never retry a write.
-    for wait in (0, 8, 16, 30, 45, 60):
+    waits = (0, 8, 16, 30, 45, 60)
+    if platform == 'kaggle':
+        waits += (60, 90, 120, 180)
+    for wait in waits:
         if wait:
             time.sleep(wait)
         try:
@@ -264,7 +267,17 @@ def kaggle(ref, path, data):
         kaggle_card.sync(api, path, meta)
         return
     digest = hashlib.sha256(data["panel.csv"]).hexdigest()[:12]
-    result = api.dataset_create_version(str(path), f"Refresh annual diluted EPS panel {digest}",
+    note = f"Refresh annual diluted EPS panel {digest}"
+    # Version history can advance before the default public downloads switch.
+    listing = kaggle_card.read_listing()
+    latest = max(listing['versions'], key=lambda v: v['versionNumber'])
+    if latest.get('versionNotesNullable', latest.get('versionNotes')) == note:
+        verify('kaggle', ref, data)
+        kaggle_card.sync(api, path, kaggle_card.read_public())
+        return
+    if latest['versionNumber'] != listing['currentVersionNumber']:
+        raise RuntimeError('Kaggle is switching versions. No upload attempted.')
+    result = api.dataset_create_version(str(path), note,
                                         quiet=True, convert_to_csv=False)
     if result.status.lower() != "ok":
         raise RuntimeError("Kaggle did not accept the version")

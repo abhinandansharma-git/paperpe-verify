@@ -75,6 +75,27 @@ class MirrorTests(unittest.TestCase):
         api.dataset_create_new.assert_not_called()
         api.dataset_create_version.assert_not_called()
 
+    def test_kaggle_version_ahead_of_default_download(self):
+        api = Mock()
+        api.dataset_status.return_value = 'ready'
+        api.dataset_list_files.return_value = SimpleNamespace(
+            files=[SimpleNamespace(name=f) for f in m.FILES], next_page_token='', error_message='')
+        data = m.package('kaggle', 'paperpe', self.folder)
+        digest = m.hashlib.sha256(data['panel.csv']).hexdigest()[:12]
+        version = dict(versionNumber=2, versionNotesNullable=f'Refresh annual diluted EPS panel {digest}')
+        listing = dict(versions=[version], currentVersionNumber=1)
+        with patch.dict(sys.modules, {'kaggle': SimpleNamespace(api=api)}), \
+                patch.object(m, 'download', return_value=b'old'), patch.object(m, 'verify') as verify, \
+                patch.object(m.kaggle_card, 'read_public'), patch.object(m.kaggle_card, 'sync') as sync, \
+                patch.object(m.kaggle_card, 'read_listing', return_value=listing):
+            m.kaggle(m.kaggle_card.REF, self.folder, data)
+            verify.assert_called_once_with('kaggle', m.kaggle_card.REF, data)
+            sync.assert_called_once()
+            version['versionNotesNullable'] = 'another update'
+            with self.assertRaises(RuntimeError):
+                m.kaggle(m.kaggle_card.REF, self.folder, data)
+        api.dataset_create_version.assert_not_called()
+
     def test_skip_unchanged_hub(self):
         api = Mock()
         api.whoami.return_value = {'name': 'owner'}
