@@ -139,11 +139,12 @@ panel = load_dataset("{ref}", "panel", split="train")
 changes = panel.filter(lambda row: row["earlier_usd_per_share"] != row["later_usd_per_share"])
 print(len(changes), len(panel))
 for row in changes:
-    if str(row["cik"]).zfill(10) == "0000320193" and row["end"] == "2018-09-29":
+    if str(row["cik"]).zfill(10) == "0000320193" and str(row["end"])[:10] == "2018-09-29":
         print(row["earlier_filed"], row["later_filed"], row["earlier_link"], row["later_link"])
 ```
 
 The viewer uses JSON Lines copies of the CSV tables to preserve leading zeros in CIKs.
+The viewer may append midnight to calendar dates. This is a display convention, not a filing time.
 Use one format per table. Choose the `differences` configuration for the prefiltered subset. Both use the
 `train` split as a table label. For time-based research, choose a cutoff and
 verify the publication time independently. The pairs alone cannot reconstruct every historical vintage.

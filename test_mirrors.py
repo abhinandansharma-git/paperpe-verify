@@ -108,7 +108,19 @@ class MirrorTests(unittest.TestCase):
         readme = Path('README.md').read_text(encoding='utf-8')
         self.assertIn('## Check your backtest', readme)
         self.assertIn('US$19', readme)
-        compile(card.split('```python')[1].split('```')[0], '<example>', 'exec')
+        snippet = compile(card.split('```python')[1].split('```')[0], '<example>', 'exec')
+        class Rows(list):
+            def filter(self, check):
+                return Rows(filter(check, self))
+        panel = Rows(json.loads(line) for line in data['panel.jsonl'].splitlines())
+        for suffix in ('', ' 00:00:00'):
+            sample = Rows(dict(row, end=row['end']+suffix) for row in panel)
+            library = SimpleNamespace(load_dataset=lambda *args, **kw: sample)
+            log = Mock()
+            with patch.dict(sys.modules, datasets=library):
+                exec(snippet, {'print':log})
+            self.assertEqual(log.call_count, 2)
+            self.assertIn('2018-11-05', log.call_args.args)
 
     def test_missing_repo_never_created(self):
         api = Mock()
