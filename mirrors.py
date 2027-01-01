@@ -74,7 +74,9 @@ Only factual observations and links are included. No rights in third-party docum
 or logos are granted. Independent research, unaffiliated with the SEC.
 """
 FRONT = """---
-pretty_name: Annual diluted EPS across US 10-K filings
+pretty_name: US SEC 10-K diluted EPS for backtesting across filing dates
+size_categories:
+- n<1K
 language:
 - en
 tags:
@@ -82,6 +84,13 @@ tags:
 - sec-filings
 - financial-data
 - backtesting
+- earnings-per-share
+- sec-edgar
+- companyfacts
+- point-in-time
+- look-ahead-bias
+- stock-splits
+- tabular
 configs:
 - config_name: panel
   default: true
@@ -92,8 +101,53 @@ configs:
   data_files:
   - split: train
     path: comparisons.csv
----
+dataset_info:
 """
+
+
+def hub_card(ref, panel, diff):
+    # Keep zero-padded SEC identifiers intact in the Hub viewer and load_dataset.
+    features = "".join(f"  - name: {name}\n    dtype: {'float64' if name.endswith('_usd_per_share') else 'string'}\n"
+                       for name in HEADER)
+    schema = "".join(f"- config_name: {config}\n  features:\n{features}" for config in ('panel', 'differences'))
+    example = next(r for r in diff if r[0] == 'AAPL' and r[3] == '2018-09-29')
+    return FRONT + schema + f"""---
+# SEC 10-K diluted EPS for backtesting
+
+Compare **{len(panel)} fiscal periods across {len(PANEL)} US issuers**. For **{len(diff)} periods**,
+the earliest and latest eligible filings report different diluted earnings per share.
+This selected sample includes stock splits. It cannot measure a market-wide error rate.
+
+| Apple fiscal 2018 | Filing date | Diluted EPS |
+| --- | --- | ---: |
+| [Earlier 10-K]({example[7]}) | {example[4]} | USD {example[5]} |
+| [Later 10-K]({example[11]}) | {example[8]} | USD {example[9]} |
+
+Which value would you pair with a 2018 stock price? Check the share basis first.
+Apple's [2020 annual report](https://www.sec.gov/Archives/edgar/data/320193/000032019320000096/aapl-20200926.htm)
+describes the four-for-one split. A later adjusted EPS alone does not prove look-ahead bias.
+
+**[Check a row in your own backtest]({REPO}#check-your-backtest)** · [Explore all ten companies]({BASE}) · [Audit checklist]({REPO}/blob/main/CHECKLIST.md)
+
+## Load the panel in Python
+
+```python
+from datasets import load_dataset
+
+panel = load_dataset("{ref}", "panel", split="train")
+changes = panel.filter(lambda row: row["earlier_usd_per_share"] != row["later_usd_per_share"])
+print(len(changes), len(panel))
+for row in changes:
+    if row["cik"] == "0000320193" and row["end"] == "2018-09-29":
+        print(row["earlier_filed"], row["later_filed"], row["earlier_link"], row["later_link"])
+```
+
+Choose the `differences` configuration for the prefiltered subset. Both use the
+`train` split as a table label. For time-based research, choose a cutoff and
+verify the publication time independently. The pairs alone cannot reconstruct every historical vintage.
+
+## Coverage and fields
+""" + CARD.split('## Coverage and fields', 1)[1]
 
 
 def ref_for(owner):
@@ -121,7 +175,7 @@ def package(platform, owner, folder):
     for name, body in data.items():
         (folder / name).write_bytes(body)
     if platform == "huggingface":
-        (folder / "README.md").write_bytes((FRONT + CARD).encode("utf-8"))
+        (folder / "README.md").write_bytes(hub_card(ref, panel, diff).encode("utf-8"))
     elif platform == "kaggle":
         meta = dict(id=ref, title=TITLE, subtitle=SUBTITLE, description=CARD,
                     licenses=[{"name": "unknown"}])
@@ -148,14 +202,30 @@ def download(platform, ref, name):
     return payload
 
 
+def hub_matches(ref, data):
+    # Compare public Git blob IDs without making the publisher download its own dataset.
+    url = f"https://huggingface.co/api/datasets/{ref}/tree/main"
+    with urlopen(Request(url, headers={"Cache-Control": "no-cache"}), timeout=15) as r:
+        files = {item["path"]: item for item in json.load(r)}
+    for name, body in data.items():
+        item = files.get(name, {})
+        if item.get("lfs"):
+            if item["lfs"]["oid"] != hashlib.sha256(body).hexdigest():
+                return False
+        elif item.get("oid") != hashlib.sha1(f"blob {len(body)}\0".encode()+body, usedforsecurity=False).hexdigest():
+            return False
+    return True
+
+
 def verify(platform, ref, data):
     # Anonymous requests only. Retry indexing delays, never retry a write.
     for wait in (0, 8, 16, 30, 45, 60):
         if wait:
             time.sleep(wait)
         try:
-            if all(download(platform, ref, n) == data[n] for n in FILES):
-                print(platform, ref, "Both public CSV files verified.")
+            if (hub_matches(ref, data) if platform == 'huggingface' else
+                    all(download(platform, ref, n) == data[n] for n in FILES)):
+                print(platform, ref, "Public package verified.")
                 return
         except (URLError, TimeoutError, ValueError, zipfile.BadZipFile):
             pass
@@ -196,7 +266,7 @@ def huggingface(ref, path):
     if api.whoami()["name"] != ref.split("/")[0]:
         raise ValueError("Unexpected Hugging Face account")
     if not api.repo_exists(ref, repo_type="dataset"):
-        api.create_repo(repo_id=ref, repo_type="dataset", private=False)
+        raise ValueError("Existing Hugging Face dataset required")
     info = api.dataset_info(ref)
     existing = {f.rfilename for f in info.siblings}
     if info.private or existing.difference({*FILES, ".gitattributes", "README.md"}):
@@ -204,11 +274,9 @@ def huggingface(ref, path):
     if "README.md" in existing:
         if not all(name in existing for name in FILES):
             raise ValueError("Missing files on existing repository")
-        if all(download("huggingface", ref, name) == (path / name).read_bytes() for name in FILES):
-            with urlopen(f"https://huggingface.co/datasets/{ref}/resolve/main/README.md", timeout=15) as r:
-                if r.read(100_000) == (path / "README.md").read_bytes():
-                    print("Hugging Face data and card unchanged.")
-                    return
+        if hub_matches(ref, {name: (path/name).read_bytes() for name in (*FILES, "README.md")}):
+            print("Hugging Face data and card unchanged.")
+            return
     api.upload_folder(repo_id=ref, repo_type="dataset", folder_path=str(path),
                       allow_patterns=[*FILES, "README.md"], parent_commit=info.sha,
                       commit_message="Publish validated annual diluted EPS comparisons")
@@ -235,7 +303,10 @@ def main():
                     raise RuntimeError("Missing Kaggle access token")
                 kaggle(ref, path, data)
             else:
+                if ref != "Paperpe/paperpe-verify-annual-eps":
+                    raise ValueError("Unexpected dataset")
                 huggingface(ref, path)
+                data["README.md"] = (path / "README.md").read_bytes()
             verify(platform, ref, data)
 
 

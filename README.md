@@ -10,12 +10,18 @@ Browse the data on [Hugging Face](https://huggingface.co/datasets/Paperpe/paperp
 
 One block represents one fiscal period. Counts show differences out of all comparisons for each issuer. This selected panel includes split histories and cannot represent the wider market. [Latest observations](research/README.md) · [Weekly archive](research/weekly/)
 
-The [weekly study](https://github.com/abhinandansharma-git/paperpe-verify/actions/workflows/weekly.yml) compares reported annual diluted earnings per share across ten selected US issuers. Each observation links to two SEC filings. Start with the evidence, then decide whether the same check across your own data would be useful.
+## Check your backtest
+
+1. Pick one historical EPS input. Match the ten-digit CIK and exact fiscal dates in the [Hugging Face panel](https://huggingface.co/datasets/Paperpe/paperpe-verify-annual-eps).
+2. Compare the two linked filings against your strategy’s decision date. For Apple’s 2018 fiscal year the later filing is dated 30 October 2020. A 2019 backtest needs an independently supported source available at the time.
+3. Check that the price and EPS use the same split basis. If a difference remains, record it as unresolved until you can verify the first release. [See the audit checklist](CHECKLIST.md).
 
 <!-- survey -->
 **Would your business pay US$19 once to check a fundamentals CSV covering up to 100 US companies?**
 
-[Record your team's purchase intent in Google Forms](https://docs.google.com/forms/d/e/1FAIpQLSfq7lDTGLpGJshka3EWojkwxSA3YSnTsyl6OCPUSrVPehCdJA/viewform) · Open through 29 January 2027, 16:15 UTC.
+The proposed local report would flag timing differences, revisions and unmatched rows with SEC filing links. If you decide what your team buys, use your work Google account. Google verifies your email and limits responses to one per account. Keep your CSV and confidential information private.
+
+[Answer yes or no in the private business survey](https://docs.google.com/forms/d/e/1FAIpQLSfq7lDTGLpGJshka3EWojkwxSA3YSnTsyl6OCPUSrVPehCdJA/viewform) · Open through 29 January 2027, 16:15 UTC.
 
 This is a 30-day demand study by [PaperPe](https://paperpe.in). The report has not been built. There is no payment, binding order, subscription or sales call.
 <!-- end survey -->

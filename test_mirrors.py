@@ -53,7 +53,7 @@ class MirrorTests(unittest.TestCase):
                 patch.object(m.time, 'sleep') as wait:
             m.verify('kaggle', self.ref, data)
             wait.assert_called_once()
-        with patch.object(m, 'download', return_value=b'wrong'), patch.object(m.time, 'sleep'), \
+        with patch.object(m, 'hub_matches', return_value=False), patch.object(m.time, 'sleep'), \
                 self.assertRaises(RuntimeError):
             m.verify('huggingface', self.ref, data)
 
@@ -77,8 +77,36 @@ class MirrorTests(unittest.TestCase):
         data = m.package('huggingface', 'owner', self.folder)
         modules = {'huggingface_hub': SimpleNamespace(HfApi=lambda **kw: api)}
         with patch.dict(sys.modules, modules), patch.dict(os.environ, HF_TOKEN='offline'), \
-                patch.object(m, 'download', side_effect=list(data.values())), \
-                patch.object(m, 'urlopen', return_value=io.BytesIO((self.folder/'README.md').read_bytes())):
+                patch.object(m, 'hub_matches', return_value=True):
+            m.huggingface(self.ref, self.folder)
+        api.create_repo.assert_not_called()
+        api.upload_folder.assert_not_called()
+
+    def test_public_tree(self):
+        tree = json.dumps([{'path':'README.md','oid':'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'}]).encode()
+        for content, expected in [(b'', True), (b'changed', False)]:
+            with patch.object(m, 'urlopen', return_value=io.BytesIO(tree)):
+                self.assertEqual(m.hub_matches(self.ref, {'README.md':content}), expected)
+
+    def test_hub_discovery(self):
+        m.package('huggingface', 'Paperpe', self.folder)
+        card = (self.folder/'README.md').read_text(encoding='utf-8')
+        self.assertEqual(card.count('name: cik\n    dtype: string'), 2)
+        self.assertIn('load_dataset("Paperpe/'+m.SLUG+'"', card)
+        self.assertIn(m.REPO+'#check-your-backtest', card)
+        self.assertIn('0000320193', card)
+        self.assertNotIn('US$19', card)
+        readme = Path('README.md').read_text(encoding='utf-8')
+        self.assertIn('## Check your backtest', readme)
+        self.assertIn('US$19', readme)
+        compile(card.split('```python')[1].split('```')[0], '<example>', 'exec')
+
+    def test_missing_repo_never_created(self):
+        api = Mock()
+        api.whoami.return_value = {'name':'owner'}
+        api.repo_exists.return_value = False
+        modules = {'huggingface_hub': SimpleNamespace(HfApi=lambda **kw: api)}
+        with patch.dict(sys.modules, modules), patch.dict(os.environ, HF_TOKEN='offline'), self.assertRaises(ValueError):
             m.huggingface(self.ref, self.folder)
         api.create_repo.assert_not_called()
         api.upload_folder.assert_not_called()

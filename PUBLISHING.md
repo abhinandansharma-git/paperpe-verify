@@ -9,7 +9,9 @@ The weekly workflow builds GitHub Pages and validates two public datasets. Both 
 
 Set each pair in repository Settings → Secrets and variables → Actions. Use dedicated tokens with only the permissions needed to create and update the public dataset. Use a Kaggle API token, not a legacy key. For Hugging Face use the individual token owner's username. Each platform can be enabled independently.
 
-Run the weekly workflow from Actions on main or wait for Monday's refresh. A missing pair yields a warning and skips that upload. Check each job summary for public verification before sharing links. The publisher checks both CSVs anonymously against the validated snapshot and skips unchanged data. If indexing is slow, check the public files before rerunning.
+Run the weekly workflow from Actions on main or wait for Monday's refresh. A missing pair yields a warning and skips that upload. Check each job summary for public verification before sharing links. Hugging Face updates only the existing Paperpe dataset. The publisher checks the public Git file identifiers for the generated card and both CSVs without downloading them. The card refreshes counts when the panel changes. Unchanged packages are skipped. Kaggle keeps its original card and CSV checks.
+
+The Hugging Face card links to the public backtest walkthrough. The optional business survey lives on GitHub and follows the existing study deadline. Treat GitHub referrers as partial traffic signals. Never attribute individual form responses to a dataset or interpret downloads as distinct people.
 
 Only public EPS observations, source links and documentation belong in the datasets. No outreach, hosted inference, paid compute or payment collection. Downloads are separate from the $19 purchase-intent study.
 
