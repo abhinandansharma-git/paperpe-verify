@@ -93,12 +93,13 @@ def matches(api, expected):
 def sync(api):
     with TemporaryDirectory() as d:
         expected = write(Path(d))
-        existing = api.kernels_list(mine=True, page_size=20)
+        existing = list(api.kernels_list(mine=True, page_size=20) or [])
+        print('Account listing', len(existing), 'matching title',sum(getattr(k,'title','')==TITLE for k in existing))
         if any(k.ref==REF for k in existing):
             if matches(api,expected):
                 print('Published notebook matches. No write.')
                 return
-        elif existing:
+        elif any(getattr(k,'title','')==TITLE or SLUG in str(k.ref) for k in existing):
             raise RuntimeError('Review existing notebooks before initial publication')
         result = api.kernels_push(d, no_run=True)
         if not result or result.error or result.invalidDatasetSources:
