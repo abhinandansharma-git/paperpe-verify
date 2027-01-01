@@ -130,7 +130,7 @@ Which value would you pair with a 2018 stock price? Check the share basis first.
 Apple's [2020 annual report](https://www.sec.gov/Archives/edgar/data/320193/000032019320000096/aapl-20200926.htm)
 describes the four-for-one split. A later adjusted EPS alone does not prove look-ahead bias.
 
-[Illustrated filing check and optional business study](https://paperpe.in/verify?utm_source=huggingface&utm_campaign=verify19)
+[Reproduce the split and cutoff example in Python]({REPO}/blob/main/backtest-eps.ipynb) · [Illustrated filing check and optional business study](https://paperpe.in/verify?utm_source=huggingface&utm_campaign=verify19)
 
 **[Check a row in your own backtest]({REPO}#check-your-backtest)** · [Explore all {len(PANEL)} companies]({BASE}) · [Audit checklist]({REPO}/blob/main/CHECKLIST.md)
 

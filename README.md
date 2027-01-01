@@ -16,6 +16,8 @@ Join the company directory to the panel using the ten-digit `cik` as text. The t
 
 ## Check your backtest
 
+[Open the Python notebook](backtest-eps.ipynb) to reproduce the filing cutoff and split-adjusted earnings yield example. Run it alongside `panel.csv` or from the repository root. Only the Python standard library is required.
+
 1. Pick one historical EPS input. Match the ten-digit CIK and exact fiscal dates in the [Hugging Face panel](https://huggingface.co/datasets/Paperpe/paperpe-verify-annual-eps) or follow the [Kaggle Python example](https://www.kaggle.com/datasets/paperpe/paperpe-verify-annual-eps).
 2. Compare the two linked filings against your strategy’s decision date. For Apple’s 2018 fiscal year the later filing is dated 30 October 2020. A 2019 backtest needs an independently supported source available at the time.
 3. Check that the price and EPS use the same split basis. If a difference remains, record it as unresolved until you can verify the first release. [See the audit checklist](CHECKLIST.md).

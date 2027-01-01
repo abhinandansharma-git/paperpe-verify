@@ -31,7 +31,9 @@ Compare annual diluted earnings per share across **{len(panel)} fiscal periods f
 
 For Apple’s 2018 fiscal year, the [earlier filing]({apple[7]}) reports USD {apple[5]} and the [later filing]({apple[11]}) reports USD {apple[9]}. Apple describes a four-for-one split in its [2020 annual report](https://www.sec.gov/Archives/edgar/data/320193/000032019320000096/aapl-20200926.htm). Pair prices and EPS on the same share basis before interpreting the difference.
 
-[Illustrated filing check and optional business study](https://paperpe.in/verify?utm_source=kaggle&utm_campaign=verify19)
+[Python notebook for this dataset]({REPO}/blob/main/backtest-eps.ipynb) · [Illustrated filing check and optional business study](https://paperpe.in/verify?utm_source=kaggle&utm_campaign=verify19)
+
+Run the notebook with this dataset attached or alongside a downloaded panel.csv. It uses only Python's standard library and compares a January 2019 decision with later disclosures.
 
 [Check a row from your backtest]({REPO}#check-your-backtest) · [Explore the SEC filing pairs]({BASE})
 

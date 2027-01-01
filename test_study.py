@@ -21,7 +21,7 @@ class Study(unittest.TestCase):
             with redirect_stdout(printed):
                 for cell in items:
                     if cell['cell_type']=='code':
-                        exec(''.join(cell['source']).replace('/kaggle/input','research/.' ).replace("list(Path('research/.').rglob('panel.csv'))","[Path('research/panel.csv')]"),state)
+                        exec(''.join(cell['source']),state)
             self.assertEqual(len(state['changed']),len(read(ROOT/'comparisons.csv')))
             self.assertIn('2.98%',printed.getvalue())
             self.assertIn('11.92%',printed.getvalue())

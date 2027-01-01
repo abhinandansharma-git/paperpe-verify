@@ -26,7 +26,8 @@ import csv
 from decimal import Decimal as D
 from collections import Counter
 
-paths = list(Path('/kaggle/input').rglob('panel.csv'))
+paths = (list(Path('/kaggle/input').rglob('panel.csv')) if Path('/kaggle/input').is_dir()
+         else [p for p in [Path('research/panel.csv'), Path('panel.csv')] if p.is_file()])
 assert len(paths) == 1, 'Attach only the PaperPe annual EPS dataset'
 with paths[0].open(encoding='utf-8-sig', newline='') as f:
     panel = list(csv.DictReader(f))
@@ -72,6 +73,12 @@ def write(folder):
     return items
 
 
+def archive():
+    with TemporaryDirectory() as d:
+        write(Path(d))
+        Path('backtest-eps.ipynb').write_bytes((Path(d)/(SLUG+'.ipynb')).read_bytes())
+
+
 def signature(items):
     return [(c['cell_type'], ''.join(c['source']).strip()) for c in items]
 
@@ -101,7 +108,18 @@ def sync(api):
                 return
         elif any(getattr(k,'title','')==TITLE or SLUG in str(k.ref) for k in existing):
             raise RuntimeError('Review existing notebooks before initial publication')
-        result = api.kernels_push(d, no_run=True)
+        try:
+            result = api.kernels_push(d, no_run=True)
+        except Exception as exc:
+            if getattr(getattr(exc,'response',None),'status_code',None)!=403:
+                raise
+            message = 'Kaggle refused notebook publication (403). Use the GitHub notebook linked from the dataset. Check account verification.'
+            print('::warning::'+message)
+            import os
+            if os.getenv('GITHUB_STEP_SUMMARY'):
+                with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf8') as summary:
+                    summary.write(message+'\n')
+            return
         if not result or result.error or result.invalidDatasetSources:
             raise RuntimeError('Kaggle notebook publication declined')
         for wait in (5,15,30,60):
