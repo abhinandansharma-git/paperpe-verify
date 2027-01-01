@@ -62,10 +62,15 @@ class MirrorTests(unittest.TestCase):
         api.dataset_status.return_value = 'ready'
         api.dataset_list_files.return_value = SimpleNamespace(
             files=[SimpleNamespace(name=f) for f in m.FILES], next_page_token='', error_message='')
-        data = m.package('kaggle', 'owner', self.folder)
-        modules = {'kaggle': SimpleNamespace(api=api), 'requests.exceptions': SimpleNamespace(HTTPError=URLError)}
-        with patch.dict(sys.modules, modules), patch.object(m, 'download', side_effect=list(data.values())):
-            m.kaggle(self.ref, self.folder, data)
+        data = m.package('kaggle', 'paperpe', self.folder)
+        modules = {'kaggle': SimpleNamespace(api=api)}
+        target = json.loads((self.folder/'dataset-metadata.json').read_text(encoding='utf-8'))
+        with patch.dict(sys.modules, modules), patch.object(m, 'download', side_effect=list(data.values())), \
+                patch.object(m.kaggle_card, 'read_public', return_value=target):
+            m.kaggle(m.kaggle_card.REF, self.folder, data)
+            with self.assertRaises(ValueError):
+                m.kaggle(self.ref, self.folder, data)
+        api.dataset_metadata_update.assert_not_called()
         api.dataset_create_new.assert_not_called()
         api.dataset_create_version.assert_not_called()
 
@@ -81,6 +86,32 @@ class MirrorTests(unittest.TestCase):
             m.huggingface(self.ref, self.folder)
         api.create_repo.assert_not_called()
         api.upload_folder.assert_not_called()
+
+    def test_kaggle_example_and_metadata(self):
+        m.package('kaggle','paperpe',self.folder)
+        wanted = json.loads((self.folder/'dataset-metadata.json').read_text(encoding='utf-8'))
+        self.assertIn(m.REPO+'#check-your-backtest',wanted['description'])
+        self.assertNotIn('US$19',wanted['description'])
+        self.assertEqual(len(wanted['resources']),2)
+        for item in wanted['resources']:
+            self.assertEqual([x['name'] for x in item['schema']['fields']],m.HEADER)
+        directory = self.folder/m.SLUG
+        directory.mkdir()
+        (directory/'panel.csv').write_bytes((self.folder/'panel.csv').read_bytes())
+        example = wanted['description'].split('```python')[1].split('```')[0]
+        log = Mock()
+        exec(example.replace('"/kaggle/input"',repr(str(self.folder))), {'print':log})
+        self.assertEqual(log.call_args_list[0].args, tuple(len(m.read(m.ROOT/n)) for n in reversed(m.FILES)))
+        api = Mock()
+        api.dataset_metadata.return_value = self.folder/'dataset-metadata.json'
+        with patch.object(m.kaggle_card, 'read_public',return_value=wanted):
+            m.kaggle_card.sync(api,self.folder,dict(wanted,keywords=[]))
+        api.dataset_metadata_update.assert_called_once()
+        api.dataset_create_version.assert_not_called()
+        (self.folder/'dataset-metadata.json').write_text(json.dumps(dict(wanted,collaborators=[{}])))
+        with self.assertRaises(ValueError):
+            m.kaggle_card.sync(api,self.folder,{})
+        api.dataset_metadata_update.assert_called_once()
 
     def test_public_tree(self):
         tree = json.dumps([{'path':'README.md','oid':'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391'}]).encode()

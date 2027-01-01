@@ -44,5 +44,6 @@ class Publication(unittest.TestCase):
             html = (SITE/name).read_text(encoding='utf-8')
             self.assertIn('#the-proposed-report', html)
             self.assertIn('https://huggingface.co/datasets/Paperpe/paperpe-verify-annual-eps', html)
+            self.assertIn('https://www.kaggle.com/datasets/paperpe/paperpe-verify-annual-eps', html)
             self.assertIn('rel="canonical"', html)
         self.assertEqual({p.name for p in SITE.iterdir()}, names | {'panel.json','panel.csv','comparisons.csv','chart.svg','social.png','sitemap.xml','index.html'})

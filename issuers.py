@@ -113,7 +113,7 @@ tbody tr:hover{{background:white}}.scroll{{overflow-x:auto}}:focus-visible{{outl
 <p>Each row matches the same fiscal dates in at least two 10-K or 10-K/A filings. We compare the first and last eligible SEC Companyfacts values. Intermediate values can differ even if both endpoints match.</p>
 <p>A filing date alone cannot establish when investors first knew a figure. Check earnings releases, share adjustments and accounting disclosures before interpreting a difference.</p>
 <a href="{REPO}/blob/main/CHECKLIST.md">Reproduce the comparison</a></section></main>
-<footer><a href="./">Explore all ten issuers</a><a href="https://huggingface.co/datasets/Paperpe/paperpe-verify-annual-eps">Compare EPS in the Hugging Face viewer</a><a href="{REPO}#the-proposed-report">About the PaperPe Verify study</a></footer></body></html>
+<footer><a href="./">Explore all ten issuers</a><a href="https://huggingface.co/datasets/Paperpe/paperpe-verify-annual-eps">Compare EPS in the Hugging Face viewer</a><a href="https://www.kaggle.com/datasets/paperpe/paperpe-verify-annual-eps">Run the EPS example on Kaggle</a><a href="{REPO}#the-proposed-report">About the PaperPe Verify study</a></footer></body></html>
 """
 
 

@@ -13,7 +13,9 @@ Run the weekly workflow from Actions on main or wait for Monday's refresh. A mis
 
 The Hugging Face card links to the public backtest walkthrough. The optional business survey lives on GitHub and follows the existing study deadline. Treat GitHub referrers as partial traffic signals. Never attribute individual form responses to a dataset or interpret downloads as distinct people.
 
-The Hub uses JSON Lines representations of the same two tables to keep ten-digit CIK strings intact. Run the row-equivalence tests before publishing. Both original CSVs remain available. Only public EPS observations, source links and documentation belong in the datasets. No outreach, hosted inference, paid compute or payment collection. Downloads are separate from the $19 purchase-intent study.
+The Hub uses JSON Lines representations of the same two tables to keep ten-digit CIK strings intact. Both original CSVs remain available. Run the row-equivalence tests before publishing.
+
+Kaggle publication is restricted to public dataset 15064684. The publisher checks the two CSVs, updates a data version only for changed files and synchronizes the educational description, field documentation, tags, provenance and weekly cadence independently. Preserve existing access and license. Check public metadata before retrying a failed update. The publisher never starts notebook compute. The example runs locally with Python’s standard library. Automated CSV integrity checks may contribute to Kaggle download counts. Monitor public metadata and GitHub referral aggregates separately from the original purchase-intent study.
 
 Local checks from the repository root
 

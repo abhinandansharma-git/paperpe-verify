@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 
 from publish import BASE, PANEL, REPO, ROOT, changed, read
 from research import HEADER
+import kaggle_card
 
 SLUG = "paperpe-verify-annual-eps"
 TITLE = "Annual diluted EPS across US 10-K filings"
@@ -186,8 +187,7 @@ def package(platform, owner, folder):
             (folder/name).write_bytes(data[name])
         (folder / "README.md").write_bytes(hub_card(ref, panel, diff).encode("utf-8"))
     elif platform == "kaggle":
-        meta = dict(id=ref, title=TITLE, subtitle=SUBTITLE, description=CARD,
-                    licenses=[{"name": "unknown"}])
+        meta = kaggle_card.settings(ref, TITLE, panel, diff, CARD)
         (folder / "dataset-metadata.json").write_text(json.dumps(meta), encoding="utf-8")
     else:
         raise ValueError("Unknown destination")
@@ -243,29 +243,26 @@ def verify(platform, ref, data):
 
 def kaggle(ref, path, data):
     from kaggle import api
-    from requests.exceptions import HTTPError as KaggleError
-
-    try:
-        status = api.dataset_status(ref)
-    except KaggleError as error:
-        if error.response is None or error.response.status_code != 404:
-            raise
-        result = api.dataset_create_new(str(path), public=True, quiet=True, convert_to_csv=False)
-    else:
-        if status.lower() not in ("ready", "complete", "completed"):
-            raise RuntimeError("Existing dataset is not ready")
-        listed = api.dataset_list_files(ref)
-        if listed.error_message or listed.next_page_token or {f.name for f in listed.files} != set(FILES):
-            raise ValueError("Existing dataset has other files")
-        remote = {name: download("kaggle", ref, name) for name in FILES}
-        if remote == data:
-            print("Kaggle data unchanged.")
-            return
-        digest = hashlib.sha256(data["panel.csv"]).hexdigest()[:12]
-        result = api.dataset_create_version(str(path), f"Refresh annual diluted EPS panel {digest}",
-                                            quiet=True, convert_to_csv=False)
+    if ref != kaggle_card.REF:
+        raise ValueError("Existing PaperPe Kaggle dataset required")
+    meta = kaggle_card.read_public()
+    if api.dataset_status(ref).lower() not in ("ready", "complete", "completed"):
+        raise RuntimeError("Existing dataset is not ready")
+    listed = api.dataset_list_files(ref)
+    if listed.error_message or listed.next_page_token or {f.name for f in listed.files} != set(FILES):
+        raise ValueError("Existing dataset has other files")
+    remote = {name: download("kaggle", ref, name) for name in FILES}
+    if remote == data:
+        print("Kaggle CSVs verified and unchanged.")
+        kaggle_card.sync(api, path, meta)
+        return
+    digest = hashlib.sha256(data["panel.csv"]).hexdigest()[:12]
+    result = api.dataset_create_version(str(path), f"Refresh annual diluted EPS panel {digest}",
+                                        quiet=True, convert_to_csv=False)
     if result.status.lower() != "ok":
         raise RuntimeError("Kaggle did not accept the version")
+    verify('kaggle', ref, data)
+    kaggle_card.sync(api, path, kaggle_card.read_public())
 
 
 def huggingface(ref, path):
@@ -311,6 +308,7 @@ def main():
                 if not os.environ.get("KAGGLE_API_TOKEN"):
                     raise RuntimeError("Missing Kaggle access token")
                 kaggle(ref, path, data)
+                continue
             else:
                 if ref != "Paperpe/paperpe-verify-annual-eps":
                     raise ValueError("Unexpected dataset")
