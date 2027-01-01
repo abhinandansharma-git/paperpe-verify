@@ -25,7 +25,7 @@ class MirrorTests(unittest.TestCase):
             path = self.folder / target
             path.mkdir()
             data = m.package(target, 'owner', path)
-            self.assertEqual({p.name for p in path.iterdir()}, {*m.FILES, card})
+            self.assertEqual({p.name for p in path.iterdir()}, {*data, card})
             for name in m.FILES:
                 self.assertEqual(m.read(path / name), m.read(m.ROOT / name))
                 self.assertEqual((path / name).read_bytes(), data[name])
@@ -89,7 +89,16 @@ class MirrorTests(unittest.TestCase):
                 self.assertEqual(m.hub_matches(self.ref, {'README.md':content}), expected)
 
     def test_hub_discovery(self):
-        m.package('huggingface', 'Paperpe', self.folder)
+        data = m.package('huggingface', 'Paperpe', self.folder)
+        for name in ('panel','comparisons'):
+            records = [json.loads(line) for line in data[name+'.jsonl'].splitlines()]
+            rows = m.read(m.ROOT/(name+'.csv'))
+            self.assertEqual(len(records), len(rows))
+            for record, row in zip(records, rows):
+                self.assertEqual(list(record), m.HEADER)
+                self.assertEqual(len(record['cik']), 10)
+                for k, v in zip(m.HEADER, row):
+                    self.assertEqual(record[k], float(v) if k.endswith('_usd_per_share') else v)
         card = (self.folder/'README.md').read_text(encoding='utf-8')
         self.assertEqual(card.count('name: cik\n    dtype: string'), 2)
         self.assertIn('load_dataset("Paperpe/'+m.SLUG+'"', card)

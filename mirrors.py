@@ -21,6 +21,7 @@ SLUG = "paperpe-verify-annual-eps"
 TITLE = "Annual diluted EPS across US 10-K filings"
 SUBTITLE = "Compare earlier and later SEC observations for the same fiscal year"
 FILES = ("panel.csv", "comparisons.csv")
+HUB_FILES = (*FILES, 'panel.jsonl', 'comparisons.jsonl', 'README.md')
 CARD = f"""# {TITLE}
 
 How can two annual reports give different earnings per share for the same fiscal year?
@@ -96,11 +97,11 @@ configs:
   default: true
   data_files:
   - split: train
-    path: panel.csv
+    path: panel.jsonl
 - config_name: differences
   data_files:
   - split: train
-    path: comparisons.csv
+    path: comparisons.jsonl
 dataset_info:
 """
 
@@ -138,11 +139,12 @@ panel = load_dataset("{ref}", "panel", split="train")
 changes = panel.filter(lambda row: row["earlier_usd_per_share"] != row["later_usd_per_share"])
 print(len(changes), len(panel))
 for row in changes:
-    if row["cik"] == "0000320193" and row["end"] == "2018-09-29":
+    if str(row["cik"]).zfill(10) == "0000320193" and row["end"] == "2018-09-29":
         print(row["earlier_filed"], row["later_filed"], row["earlier_link"], row["later_link"])
 ```
 
-Choose the `differences` configuration for the prefiltered subset. Both use the
+The viewer uses JSON Lines copies of the CSV tables to preserve leading zeros in CIKs.
+Use one format per table. Choose the `differences` configuration for the prefiltered subset. Both use the
 `train` split as a table label. For time-based research, choose a cutoff and
 verify the publication time independently. The pairs alone cannot reconstruct every historical vintage.
 
@@ -175,6 +177,12 @@ def package(platform, owner, folder):
     for name, body in data.items():
         (folder / name).write_bytes(body)
     if platform == "huggingface":
+        # JSON strings preserve CIK padding before the Hub infers column types.
+        for name, rows in (('panel.jsonl', panel), ('comparisons.jsonl', diff)):
+            lines = (json.dumps({k: float(v) if k.endswith('_usd_per_share') else v
+                                 for k, v in zip(HEADER, row)}, separators=(',', ':')) for row in rows)
+            data[name] = ('\n'.join(lines)+'\n').encode('utf-8')
+            (folder/name).write_bytes(data[name])
         (folder / "README.md").write_bytes(hub_card(ref, panel, diff).encode("utf-8"))
     elif platform == "kaggle":
         meta = dict(id=ref, title=TITLE, subtitle=SUBTITLE, description=CARD,
@@ -269,16 +277,16 @@ def huggingface(ref, path):
         raise ValueError("Existing Hugging Face dataset required")
     info = api.dataset_info(ref)
     existing = {f.rfilename for f in info.siblings}
-    if info.private or existing.difference({*FILES, ".gitattributes", "README.md"}):
+    if info.private or existing.difference({*HUB_FILES, ".gitattributes"}):
         raise ValueError("Unexpected target repository")
     if "README.md" in existing:
         if not all(name in existing for name in FILES):
             raise ValueError("Missing files on existing repository")
-        if hub_matches(ref, {name: (path/name).read_bytes() for name in (*FILES, "README.md")}):
+        if hub_matches(ref, {name: (path/name).read_bytes() for name in HUB_FILES}):
             print("Hugging Face data and card unchanged.")
             return
     api.upload_folder(repo_id=ref, repo_type="dataset", folder_path=str(path),
-                      allow_patterns=[*FILES, "README.md"], parent_commit=info.sha,
+                      allow_patterns=list(HUB_FILES), parent_commit=info.sha,
                       commit_message="Publish validated annual diluted EPS comparisons")
 
 
