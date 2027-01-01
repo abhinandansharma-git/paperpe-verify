@@ -6,7 +6,8 @@ import shutil
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
-from research import HEADER, PANEL
+from html import escape
+from research import HEADER, PANEL, SECTOR, SECTORS, NAMES
 import issuers
 
 ROOT = Path('research')
@@ -44,21 +45,21 @@ def changed(row):
 
 
 def chart(panel):
-    parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 390" role="img" aria-labelledby="title">',
-             '<title id="title">Annual diluted EPS comparisons by issuer. Gold indicates different values and blue indicates matching values.</title>',
-             '<rect width="800" height="390" rx="18" fill="#101c2a"/>',
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 414" role="img" aria-labelledby="title">',
+             '<title id="title">Annual diluted EPS comparisons by sector. Gold indicates different values and blue indicates matching values.</title>',
+             '<rect width="800" height="414" rx="18" fill="#101c2a"/>',
              '<g font-family="Arial,sans-serif" font-size="18" fill="#f6f6ed">',
              '<text x="30" y="38" font-weight="bold">Annual diluted EPS · filing comparisons</text>',
              '<text x="500" y="38" fill="#ffca74">● Different</text><text x="640" y="38" fill="#80c3e4">● Same</text>']
-    groups = {k: [r for r in panel if r[0] == k] for k in PANEL}
-    width = 515 / max(map(len, groups.values()))
-    for i, (label, rows) in enumerate(sorted(groups.items(), key=lambda g: -sum(map(changed, g[1])))):
+    groups = {k: [r for r in panel if SECTOR[r[0]] == k] for k in SECTORS}
+    width = 400 / max(map(len, groups.values()))
+    for i, (label, rows) in enumerate(sorted(groups.items(), key=lambda g: -len(g[1]))):
         y = 76 + 30*i
         n = sum(map(changed, rows))
         parts.append(f'<text x="30" y="{y}">{label}</text><text x="675" y="{y}">{n} of {len(rows)}</text>')
         for j in range(len(rows)):
             color = '#ffca74' if j < n else '#80c3e4'
-            parts.append(f'<rect x="{120+j*width:.1f}" y="{y-15}" width="{width-4:.1f}" height="17" rx="3" fill="{color}"/>')
+            parts.append(f'<rect x="{255+j*width:.2f}" y="{y-15}" width="{width:.2f}" height="17" fill="{color}"/>')
     return '\n'.join(parts + ['</g></svg>'])
 
 
@@ -89,7 +90,7 @@ def main():
 {summary}
 
 {len(diff)} of {len(panel)} comparable periods had different annual diluted EPS. {int(meta['excluded'])} ambiguous periods excluded.
-The ten issuers include known split histories. Differences can reflect changes in share units.
+The {len(PANEL)} issuers span {len(SECTORS)} broad sectors. Changes in company coverage add rows to the archive. These additions are not filing revisions. Differences within periods can reflect changes in share units.
 
 [Full snapshot with filing links]({day}.csv) · [Method](../../CHECKLIST.md)
 """
@@ -98,9 +99,16 @@ The ten issuers include known split histories. Differences can reflect changes i
     (ROOT/'chart.svg').write_text(svg, encoding='utf-8')
     SITE.mkdir(exist_ok=True)
     issuers.build(SITE, panel, day)
-    directory = ''.join(
-        f'<a href="{ticker.lower()}.html">{issuers.NOTES[ticker][0]} <small>{ticker} · {sum(changed(r) for r in panel if r[0] == ticker)} differences</small></a>'
-        for ticker in sorted(PANEL, key=lambda t: issuers.NOTES[t][0]))
+    directory = ''
+    for sector in SECTORS:
+        symbols = sorted(t for t in PANEL if SECTOR[t] == sector)
+        directory += f'<details class="group"><summary>{sector} · {len(symbols)} companies</summary><div class="issuers">'
+        for ticker in symbols:
+            name = escape(issuers.NOTES[ticker][0] if ticker in issuers.NOTES else NAMES[ticker])
+            company = [r for r in panel if r[0] == ticker]
+            directory += (f'<a href="{ticker.lower()}.html"><strong>{ticker}</strong> · {name}'
+                          f'<small>{sum(map(changed, company))} of {len(company)} periods differ</small></a>')
+        directory += '</div></details>'
     for file in ('panel.csv', 'comparisons.csv', 'chart.svg'):
         shutil.copyfile(ROOT/file, SITE/file)
     shutil.copyfile('social.png', SITE/'social.png')

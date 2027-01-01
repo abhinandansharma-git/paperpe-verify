@@ -25,7 +25,9 @@ def settings(ref, title, panel, diff, shared):
     apple = next(r for r in diff if r[0] == 'AAPL' and r[3] == '2018-09-29')
     card = f"""## Can a later 10-K change the EPS used in a backtest?
 
-Compare annual diluted earnings per share across **{len(panel)} fiscal periods for {len(PANEL)} selected US companies**. In **{len(diff)} periods** the two filings give different values. These companies include known stock splits. This sample cannot estimate the frequency of errors in the market.
+Compare annual diluted earnings per share across **{len(panel)} fiscal periods for {len(PANEL)} selected SEC filers in 11 sectors**. In **{len(diff)} periods** the two filings give different values. The selection includes known stock splits and cannot estimate the frequency of errors in the market.
+
+[Browse coverage by sector]({REPO}/blob/main/research/README.md#coverage-by-sector). Sectors include technology, communication services, consumer discretionary, consumer staples, financials, healthcare, industrials, energy, materials, utilities and real estate.
 
 For Apple’s 2018 fiscal year, the [earlier filing]({apple[7]}) reports USD {apple[5]} and the [later filing]({apple[11]}) reports USD {apple[9]}. Apple describes a four-for-one split in its [2020 annual report](https://www.sec.gov/Archives/edgar/data/320193/000032019320000096/aapl-20200926.htm). Pair prices and EPS on the same share basis before interpreting the difference.
 

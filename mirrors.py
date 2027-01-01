@@ -15,7 +15,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from publish import BASE, PANEL, REPO, ROOT, changed, read
-from research import HEADER
+from research import HEADER, coverage
 import kaggle_card
 
 SLUG = "paperpe-verify-annual-eps"
@@ -34,8 +34,9 @@ four-for-one split. That difference alone is not evidence of a reporting error.
 
 - `panel.csv` includes all comparable annual periods. `comparisons.csv` is the subset
   with different earlier and later amounts. Do not concatenate the files.
-- Issuer labels are {', '.join(PANEL)}. The panel deliberately includes split histories
-  and cannot estimate market-wide revision rates.
+- [Company directory and sector mapping]({REPO}/blob/main/companies.csv) covers 100 SEC filers across
+  11 broad PaperPe sectors. Join on the ten-digit CIK as text. Selected current filers,
+  including known split histories, cannot estimate market-wide revision rates.
 - Each row identifies one issuer (`issuer_label`, ten-digit `cik`) and fiscal period
   (`start`, `end`). Keep identifiers as strings to preserve leading zeros.
 - For both `earlier_` and `later_`, `filed` is a filing date, `usd_per_share` is
@@ -78,7 +79,7 @@ or logos are granted. Independent research, unaffiliated with the SEC.
 FRONT = """---
 pretty_name: US SEC 10-K diluted EPS for backtesting across filing dates
 size_categories:
-- n<1K
+- @@size@@
 language:
 - en
 tags:
@@ -113,10 +114,10 @@ def hub_card(ref, panel, diff):
                        for name in HEADER)
     schema = "".join(f"- config_name: {config}\n  features:\n{features}" for config in ('panel', 'differences'))
     example = next(r for r in diff if r[0] == 'AAPL' and r[3] == '2018-09-29')
-    return FRONT + schema + f"""---
+    return FRONT.replace('@@size@@', '1K<n<10K' if len(panel)>=1000 else 'n<1K') + schema + f"""---
 # SEC 10-K diluted EPS for backtesting
 
-Compare **{len(panel)} fiscal periods across {len(PANEL)} US issuers**. For **{len(diff)} periods**,
+Compare **{len(panel)} fiscal periods across {len(PANEL)} SEC filers in 11 sectors**. For **{len(diff)} periods**,
 the earliest and latest eligible filings report different diluted earnings per share.
 This selected sample includes stock splits. It cannot measure a market-wide error rate.
 
@@ -129,7 +130,13 @@ Which value would you pair with a 2018 stock price? Check the share basis first.
 Apple's [2020 annual report](https://www.sec.gov/Archives/edgar/data/320193/000032019320000096/aapl-20200926.htm)
 describes the four-for-one split. A later adjusted EPS alone does not prove look-ahead bias.
 
-**[Check a row in your own backtest]({REPO}#check-your-backtest)** · [Explore all ten companies]({BASE}) · [Audit checklist]({REPO}/blob/main/CHECKLIST.md)
+**[Check a row in your own backtest]({REPO}#check-your-backtest)** · [Explore all {len(PANEL)} companies]({BASE}) · [Audit checklist]({REPO}/blob/main/CHECKLIST.md)
+
+## Companies by sector
+
+| PaperPe sector | Issuer labels |
+| --- | --- |
+{coverage()}
 
 ## Load the panel in Python
 

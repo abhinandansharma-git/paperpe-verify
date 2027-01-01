@@ -8,8 +8,29 @@ from decimal import Decimal
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-PANEL = dict(AAPL=320193, MSFT=789019, NVDA=1045810, AMZN=1018724, GOOGL=1652044,
-             TSLA=1318605, NFLX=1065280, WMT=104169, AVGO=1730168, CMG=1058090)
+def roster(path):
+    with path.open(encoding="utf-8", newline="") as stream:
+        companies = list(csv.DictReader(stream))
+    if (len(companies) != 100 or len({r["ticker"] for r in companies}) != 100
+            or len({r["cik"] for r in companies}) != 100
+            or len({r["sector"] for r in companies}) != 11):
+        raise ValueError("Expected 100 unique companies across 11 sectors")
+    for r in companies:
+        if (not re.fullmatch("[A-Z]{1,5}", r["ticker"]) or not re.fullmatch("[0-9]{10}", r["cik"])
+                or not re.fullmatch("[A-Za-z ]+", r["sector"]) or not r["company"].strip()):
+            raise ValueError("Invalid company record")
+    return companies
+
+
+COMPANIES = roster(Path(__file__).with_name("companies.csv"))
+PANEL = {r["ticker"]: int(r["cik"]) for r in COMPANIES}
+SECTOR = {r["ticker"]: r["sector"] for r in COMPANIES}
+NAMES = {r["ticker"]: r["company"] for r in COMPANIES}
+SECTORS = sorted(set(SECTOR.values()))
+
+
+def coverage():
+    return "\n".join(f"| {s} | {', '.join(t for t in PANEL if SECTOR[t]==s)} |" for s in SECTORS)
 HEADER = "issuer_label cik start end earlier_filed earlier_usd_per_share earlier_accession earlier_link later_filed later_usd_per_share later_accession later_link".split()
 
 
@@ -69,10 +90,10 @@ def fetch(cik):
                 raise
 
 
-def main():
+def main(source=fetch):
     panel, eligible, ambiguous = [], 0, 0
     for label, cik in PANEL.items():
-        found, count, skipped = compare(label, cik, observations(fetch(cik), cik), include_equal=True)
+        found, count, skipped = compare(label, cik, observations(source(cik), cik), include_equal=True)
         if not count:
             raise ValueError(f"No comparable periods for {label}")
         panel.extend(found)
@@ -97,6 +118,9 @@ def main():
              f"Across {len(PANEL)} selected issuers, **{len(rows)} of {eligible}** comparable annual periods had different earliest and latest reported values. We excluded {ambiguous} ambiguous periods.",
              "", "These are differences between filings. A stock split, for example, can change comparative EPS without any accounting error. The panel deliberately includes split histories. Do not extrapolate to the market.",
              "", "[Download all differences](comparisons.csv) · [Method and checklist](../CHECKLIST.md) · [Study details](../README.md)", "",
+             "## Coverage by sector", "",
+             "These are broad PaperPe groupings. The [company directory](../companies.csv) maps SEC identifiers to sectors. This is a selected panel, not an index or a historical membership list.", "",
+             "Sector | Companies", "---|---", coverage(), "",
              "[Complete panel](panel.csv) · [Weekly archive](weekly/) · [Explore the data](https://abhinandansharma-git.github.io/paperpe-verify/)", "",
              "## Selected examples with filing indexes", "",
              "Issuer | Period end | Earlier USD/share | Later USD/share | Earlier filing | Later filing",

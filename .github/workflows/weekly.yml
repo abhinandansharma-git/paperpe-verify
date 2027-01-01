@@ -17,7 +17,7 @@ jobs:
       revision: ${{ steps.revision.outputs.sha }}
     if: github.repository == 'abhinandansharma-git/paperpe-verify' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Test comparisons and fetch the panel

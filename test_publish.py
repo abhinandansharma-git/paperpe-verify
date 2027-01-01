@@ -4,9 +4,22 @@ import unittest
 from pathlib import Path
 from xml.etree import ElementTree
 from publish import read, changed, delta, chart, PANEL, ROOT, SITE, HEADER
+from research import SECTORS, SECTOR, roster
 
 
 class Publication(unittest.TestCase):
+    def test_sectors(self):
+        self.assertEqual(len(PANEL),100)
+        self.assertEqual(len(set(PANEL.values())),100)
+        self.assertEqual(len(SECTORS),11)
+        self.assertTrue(all(list(SECTOR.values()).count(s)>=5 for s in SECTORS))
+        self.assertTrue(set('AAPL MSFT NVDA AMZN GOOGL TSLA NFLX WMT AVGO CMG'.split()).issubset(PANEL))
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/'bad.csv'
+            path.write_text(Path('companies.csv').read_text().replace('0000320193','0000789019'))
+            with self.assertRaises(ValueError):
+                roster(path)
+
     def test_public_panel(self):
         rows = read(ROOT/'panel.csv')
         self.assertEqual(set(PANEL), {r[0] for r in rows})
@@ -36,6 +49,8 @@ class Publication(unittest.TestCase):
         self.assertEqual(json.loads((SITE/'panel.json').read_text()), [dict(zip(HEADER, r)) for r in rows])
         self.assertEqual(page.count('<tr><th scope="row">'), sum(map(changed, rows)))
         self.assertNotIn('@@', page)
+        self.assertEqual(page.count('<details class="group">'),11)
+        self.assertTrue(all(f'<summary>{s} · ' in page for s in SECTORS))
         names = {ticker.lower()+'.html' for ticker in PANEL}
         urls = ElementTree.parse(SITE/'sitemap.xml').findall('.//{*}loc')
         self.assertEqual({u.text.rsplit('/',1)[-1] for u in urls}, names | {''})
@@ -46,4 +61,5 @@ class Publication(unittest.TestCase):
             self.assertIn('https://huggingface.co/datasets/Paperpe/paperpe-verify-annual-eps', html)
             self.assertIn('https://www.kaggle.com/datasets/paperpe/paperpe-verify-annual-eps', html)
             self.assertIn('rel="canonical"', html)
+            self.assertIn(SECTOR[name[:-5].upper()], html)
         self.assertEqual({p.name for p in SITE.iterdir()}, names | {'panel.json','panel.csv','comparisons.csv','chart.svg','social.png','sitemap.xml','index.html'})

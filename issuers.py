@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 from html import escape
 
-from research import PANEL
+from research import PANEL, SECTOR, NAMES
 
 BASE = 'https://abhinandansharma-git.github.io/paperpe-verify/'
 REPO = 'https://github.com/abhinandansharma-git/paperpe-verify'
@@ -60,7 +60,8 @@ def filing(r, i):
 
 
 def render(symbol, rows, day):
-    name, period, first, last, heading, note = NOTES[symbol]
+    name, period, first, last, heading, note = NOTES.get(symbol, (NAMES[symbol], None, None, None, '', ''))
+    name = escape(name)
     count = sum(map(differs, rows))
     title = f'{name} ({symbol}) diluted EPS history across SEC filings'
     description = (f'Compare {len(rows)} annual periods for {name} from {rows[-1][3]} to {rows[0][3]}. '
@@ -99,7 +100,7 @@ tbody tr:hover{{background:white}}.scroll{{overflow-x:auto}}:focus-visible{{outl
 @media(max-width:610px){{table{{font-size:clamp(11px,3vw,14px)}}th,td{{padding:10px 3px}}small{{font-size:inherit}}}}
 </style></head>
 <body><header><nav><a href="./">← PaperPe Verify</a><a href="panel.csv" download>Full panel CSV ↓</a></nav>
-<div class="intro">{symbol} · CIK {rows[0][1]} · {day} UTC
+<div class="intro">{symbol} · {SECTOR[symbol]} · CIK {rows[0][1]} · {day} UTC
 <h1>{name} diluted EPS history</h1>
 <p>The earliest and latest annual filings show different diluted earnings per share in
 <strong>{count} of {len(rows)} comparable periods</strong>. The sample covers fiscal years ending from {rows[-1][3]} to {rows[0][3]}.</p>
@@ -113,7 +114,7 @@ tbody tr:hover{{background:white}}.scroll{{overflow-x:auto}}:focus-visible{{outl
 <p>Each row matches the same fiscal dates in at least two 10-K or 10-K/A filings. We compare the first and last eligible SEC Companyfacts values. Intermediate values can differ even if both endpoints match.</p>
 <p>A filing date alone cannot establish when investors first knew a figure. Check earnings releases, share adjustments and accounting disclosures before interpreting a difference.</p>
 <a href="{REPO}/blob/main/CHECKLIST.md">Reproduce the comparison</a></section></main>
-<footer><a href="./">Explore all ten issuers</a><a href="https://huggingface.co/datasets/Paperpe/paperpe-verify-annual-eps">Compare EPS in the Hugging Face viewer</a><a href="https://www.kaggle.com/datasets/paperpe/paperpe-verify-annual-eps">Run the EPS example on Kaggle</a><a href="{REPO}#the-proposed-report">About the PaperPe Verify study</a></footer></body></html>
+<footer><a href="./">Explore all {len(PANEL)} issuers</a><a href="https://huggingface.co/datasets/Paperpe/paperpe-verify-annual-eps">Compare EPS in the Hugging Face viewer</a><a href="https://www.kaggle.com/datasets/paperpe/paperpe-verify-annual-eps">Run the EPS example on Kaggle</a><a href="{REPO}#the-proposed-report">About the PaperPe Verify study</a></footer></body></html>
 """
 
 
