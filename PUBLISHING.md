@@ -11,7 +11,9 @@ Set each pair in repository Settings → Secrets and variables → Actions. Use 
 
 Run the weekly workflow from Actions on main or wait for Monday's refresh. A missing pair yields a warning and skips that upload. Check each job summary for public verification before sharing links. Hugging Face updates only the existing Paperpe dataset. The publisher checks the public Git file identifiers for the generated card and both CSVs without downloading them. The card refreshes counts when the panel changes. Unchanged packages are skipped. Kaggle keeps its original card and CSV checks.
 
-The Hugging Face card links to the public backtest walkthrough. The optional business survey lives on GitHub and follows the existing study deadline. Treat GitHub referrers as partial traffic signals. Never attribute individual form responses to a dataset or interpret downloads as distinct people.
+Both platform descriptions link to the public backtest walkthrough. The optional business survey lives on GitHub and follows the existing study deadline. Treat GitHub referrers as partial traffic signals. Never attribute individual form responses to a dataset or interpret downloads as distinct people.
+
+Kaggle's public listing and metadata endpoints can refresh at different times. Check the public description and all three tags before any edit. Check the extended source, frequency and column fields separately. If these are stale, warn without republishing an already matching card.
 
 The Hub uses JSON Lines representations of the same two tables to keep ten-digit CIK strings intact. Both original CSVs remain available. Run the row-equivalence tests before publishing.
 

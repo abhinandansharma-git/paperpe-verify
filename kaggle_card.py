@@ -74,21 +74,53 @@ def read_public():
     return meta
 
 
-def equivalent(meta, desired):
+def read_listing():
+    # The metadata endpoint can lag the data page after an accepted update.
+    url = 'https://www.kaggle.com/api/v1/datasets/view/' + REF
+    with urlopen(Request(url, headers={'Cache-Control':'no-cache'}), timeout=20) as response:
+        page = json.load(response)
+    if (page.get('id') != ID or page.get('ref') != REF or page.get('isPrivate') is not False
+            or page.get('licenseName','').lower() != 'unknown'):
+        raise ValueError('Unexpected public Kaggle listing')
+    return dict(page, keywords=[tag['name'] for tag in page['tags']])
+
+
+def card_matches(meta, desired):
     def clean(text):
         return (text or '').replace('\r\n', '\n').strip()
     return (all(clean(meta.get(k)) == clean(desired[k]) for k in
-                ('title','subtitle','description','expectedUpdateFrequency','userSpecifiedSources')) and
-            len(set(meta.get('keywords', [])) & set(TAGS)) >= 2)
+                ('title','subtitle','description')) and
+            set(TAGS).issubset(meta.get('keywords', [])))
+
+
+def equivalent(meta, desired):
+    return (card_matches(meta, desired) and meta.get('expectedUpdateFrequency') == 'weekly'
+            and meta.get('userSpecifiedSources','').strip() == SOURCE)
+
+
+def check_details(meta, desired, api=None):
+    if api is not None and not equivalent(meta, desired):
+        with TemporaryDirectory() as tmp:
+            info = json.loads(Path(api.dataset_metadata(REF, tmp)).read_text(encoding='utf-8'))
+            meta = info.get('info', info)
+    columns = {f.get('name'): len(f.get('columns', [])) for f in meta.get('data', [])}
+    if equivalent(meta, desired) and all(columns.get(n) == len(HEADER) for n in ('panel.csv','comparisons.csv')):
+        print('Kaggle source, weekly cadence and field dictionary verified.')
+    else:
+        print('::warning::Extended Kaggle metadata not confirmed. Public card verified separately. No repeat edit.')
 
 
 def sync(api, path, meta):
     desired = json.loads((path/'dataset-metadata.json').read_text(encoding='utf-8'))
     if desired['id'] != REF or desired.get('isPrivate') is not False:
         raise ValueError('Incorrect Kaggle target')
-    if equivalent(meta, desired):
-        print('Existing Kaggle listing verified. No edit needed.')
+    listed = read_listing()
+    if card_matches(listed, desired):
+        check_details(meta, desired, api)
+        print('Public Kaggle description and tags verified. No edit needed.')
         return
+    if equivalent(meta, desired):
+        raise RuntimeError('Kaggle listing out of sync. Preserve existing metadata.')
     with TemporaryDirectory() as tmp:
         saved = json.loads(Path(api.dataset_metadata(REF, tmp)).read_text(encoding='utf-8'))
         saved = saved.get('info', saved)
@@ -98,8 +130,8 @@ def sync(api, path, meta):
     for wait in (0, 6, 15, 30, 45):
         if wait:
             time.sleep(wait)
-        current = read_public()
-        if equivalent(current, desired):
-            print('Kaggle public study links, tags, source and schedule verified.')
+        if card_matches(read_listing(), desired):
+            check_details(read_public(), desired, api)
+            print('Kaggle public study links and tags verified.')
             return
     raise RuntimeError('Kaggle listing not yet verified. Check public metadata before retrying.')
