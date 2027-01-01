@@ -10,7 +10,7 @@ from research import HEADER
 
 REF = 'paperpe/paperpe-verify-annual-eps'
 ID = 15064684
-TAGS = ['finance', 'investing', 'business', 'time series']
+TAGS = ['finance', 'investing', 'business']
 SOURCE = ('[SEC EDGAR Companyfacts](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) '
           'annual 10-K and 10-K/A filings, us-gaap:EarningsPerShareDiluted in USD/shares. '
           f'[Reproduce the extraction]({REPO}/blob/main/research.py). Checked weekly. Files change only when observations change.')
