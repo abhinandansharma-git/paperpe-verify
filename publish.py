@@ -73,6 +73,26 @@ def delta(rows, prior):
     return f'{len(a.keys()-b.keys())} added · {edits} updated · {len(b.keys()-a.keys())} removed since the preceding snapshot.'
 
 
+def findings(panel, prior):
+    before = {tuple(r[:4]): r for r in prior}
+    fresh = [r for r in panel if changed(r) and before.get(tuple(r[:4])) != r]
+    tickers = sorted({r[0] for r in fresh})
+    lines = [f'### Newly observed or updated differences ({len(fresh)})', '',
+             ', '.join(tickers) or 'No newly differing pairs.', '',
+             'These include additions to coverage. A pair alone cannot establish an error.', '',
+             '| Sector | Different periods | Comparable periods | New or updated differences |',
+             '|---|---:|---:|---:|']
+    for sector in SECTORS:
+        rows = [r for r in panel if SECTOR[r[0]] == sector]
+        lines.append(f'| {sector} | {sum(map(changed, rows))} | {len(rows)} | {sum(SECTOR[r[0]]==sector for r in fresh)} |')
+    lines += ['', '### Reproduce a comparison', '',
+              'Match the CIK and exact period, compare filing dates to your decision date, then check the share basis.', '']
+    for r in sorted(fresh or list(filter(changed, panel)), key=lambda r:r[8], reverse=True)[:3]:
+        lines.append(f'- {r[0]} · year ended {r[3]} · [USD {r[5]} on {r[4]}]({r[7]}) → [USD {r[9]} on {r[8]}]({r[11]})')
+    lines += ['', '[Illustrated example and business study](https://paperpe.in/verify?utm_source=weekly&utm_campaign=verify19)']
+    return '\n'.join(lines)
+
+
 def main():
     meta = json.loads((ROOT/'snapshot.json').read_text())
     day = date.fromisoformat(meta['as_of']).isoformat()
@@ -91,6 +111,8 @@ def main():
 
 {len(diff)} of {len(panel)} comparable periods had different annual diluted EPS. {int(meta['excluded'])} ambiguous periods excluded.
 The {len(PANEL)} issuers span {len(SECTORS)} broad sectors. Changes in company coverage add rows to the archive. These additions are not filing revisions. Differences within periods can reflect changes in share units.
+
+{findings(panel, read(prior[-1]) if prior else [])}
 
 [Full snapshot with filing links]({day}.csv) · [Method](../../CHECKLIST.md)
 """

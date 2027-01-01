@@ -63,6 +63,10 @@ def render(symbol, rows, day):
     name, period, first, last, heading, note = NOTES.get(symbol, (NAMES[symbol], None, None, None, '', ''))
     name = escape(name)
     count = sum(map(differs, rows))
+    case = next((r for r in rows if differs(r)), rows[0])
+    check = (f'For {case[3]}, does your export show {money(case[5])} or {money(case[9])}? '
+             'Check which filing was available and whether share units match.' if count else
+             f'The two figures agree for {case[3]}. Check whether your export used a date before the earlier filing.')
     title = f'{name} ({symbol}) diluted EPS history across SEC filings'
     description = (f'Compare {len(rows)} annual periods for {name} from {rows[-1][3]} to {rows[0][3]}. '
                    f'View both filing dates, diluted earnings per share and SEC links for each period.')
@@ -105,6 +109,8 @@ tbody tr:hover{{background:white}}.scroll{{overflow-x:auto}}:focus-visible{{outl
 <p>The earliest and latest annual filings show different diluted earnings per share in
 <strong>{count} of {len(rows)} comparable periods</strong>. The sample covers fiscal years ending from {rows[-1][3]} to {rows[0][3]}.</p>
 </div></header><main>{example}
+<section><h2>Using {symbol} in a backtest?</h2><p>{check}</p>
+<a href="https://paperpe.in/verify?utm_source=issuer&amp;utm_campaign=verify19&amp;utm_medium={symbol}">See an example and the US$19 business study</a> · Proposed report only. No upload or payment.</section>
 <section><h2>Compare annual reports</h2>
 <div class="scroll" role="region" aria-label="Filing comparisons" tabindex="0"><table>
 <caption>{symbol} · USD per diluted share. Select a filing date to open the SEC index.</caption>

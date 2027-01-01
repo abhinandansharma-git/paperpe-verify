@@ -105,6 +105,13 @@ def main(source=fetch):
     day = datetime.now(timezone.utc).date()
     out = Path("research")
     out.mkdir(exist_ok=True)
+    # Keep the previous publication date when no underlying evidence changed.
+    if (out/'snapshot.json').exists() and (out/'panel.csv').exists():
+        prior = json.loads((out/'snapshot.json').read_text())
+        with (out/'panel.csv').open(encoding='utf-8', newline='') as f:
+            if prior.get('excluded') == ambiguous and list(csv.reader(f)) == [list(HEADER)] + [list(map(str,r)) for r in panel]:
+                print('Unchanged annual filings. Retaining previous archive.')
+                return
     with (out / "panel.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(HEADER)

@@ -25,7 +25,7 @@ Join the company directory to the panel using the ten-digit `cik` as text. The t
 
 The proposed local report would flag timing differences, revisions and unmatched rows with SEC filing links. If you decide what your team buys, use your work Google account. Google verifies your email and limits responses to one per account. Keep your CSV and confidential information private.
 
-[Answer yes or no in the private business survey](https://docs.google.com/forms/d/e/1FAIpQLSfq7lDTGLpGJshka3EWojkwxSA3YSnTsyl6OCPUSrVPehCdJA/viewform) · Open through 29 January 2027, 16:15 UTC.
+[See the example and answer yes or no privately](https://paperpe.in/verify?utm_source=github&utm_campaign=verify19#study) · Open through 29 January 2027, 16:15 UTC.
 
 This is a 30-day demand study by [PaperPe](https://paperpe.in). The report has not been built. There is no payment, binding order, subscription or sales call.
 <!-- end survey -->
@@ -49,7 +49,7 @@ Your authorised CSV would stay on your computer. The report would compare suppor
 You can already investigate individual cases using [SEC EDGAR](https://www.sec.gov/edgar/search/) and the [SEC financial data APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). We want to know whether a single report across your portfolio would save enough work to buy.
 
 <!-- survey -->
-**[Would you buy this report? Answer yes or no privately](https://docs.google.com/forms/d/e/1FAIpQLSfq7lDTGLpGJshka3EWojkwxSA3YSnTsyl6OCPUSrVPehCdJA/viewform)**
+**[See the example and business survey](https://paperpe.in/verify?utm_source=github&utm_campaign=verify19#study)**
 
 Use a work Google account matching your business domain. Google verifies your email and limits submissions to one per account. PaperPe uses responses only to assess demand and remove duplicates. Please keep files, account details and confidential information out of the form and public issues. For removal, contact founder@paperpe.in.
 

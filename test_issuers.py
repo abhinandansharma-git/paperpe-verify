@@ -24,6 +24,8 @@ class IssuerPages(unittest.TestCase):
                 self.assertIn(f'rel="canonical" href="{BASE}{filename}"', page)
                 self.assertIn(f'href="{REPO}#the-proposed-report"', page)
                 self.assertIn('href="./"', page)
+                self.assertIn(f'utm_source=issuer&amp;utm_campaign=verify19&amp;utm_medium={symbol}', page)
+                self.assertIn('Using '+symbol+' in a backtest?', page)
                 rows = [r for r in self.panel if r[0] == symbol]
                 self.assertEqual(page.count('<th scope="row">'), len(rows))
                 for r in rows:
