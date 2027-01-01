@@ -93,6 +93,18 @@ def findings(panel, prior):
     return '\n'.join(lines)
 
 
+def web_snapshot(panel,day):
+    path = ROOT/'web.json'
+    previous = json.loads(path.read_text(encoding='utf8'))['companies'] if path.exists() else {}
+    companies = {}
+    for symbol in PANEL:
+        rows = sorted(([r[i] for i in (2,3,4,5,6,8,9,10)] for r in panel if r[0]==symbol),
+                      key=lambda r:r[1],reverse=True)
+        old = previous.get(symbol,{})
+        companies[symbol] = dict(rows=rows, modified=old['modified'] if old.get('rows')==rows else day)
+    path.write_text(json.dumps(dict(asOf=day,companies=companies),separators=(',',':'))+'\n', encoding='utf8')
+
+
 def main():
     meta = json.loads((ROOT/'snapshot.json').read_text())
     day = date.fromisoformat(meta['as_of']).isoformat()
@@ -101,6 +113,7 @@ def main():
     if {r[0] for r in panel} != set(PANEL) or not diff or diff != list(filter(changed, panel)):
         raise ValueError('Incomplete or inconsistent downloads')
     archive = ROOT/'weekly'
+    web_snapshot(panel,day)
     archive.mkdir(exist_ok=True)
     prior = sorted(f for f in archive.glob('*.csv') if f.stem < day)
     summary = delta(panel, read(prior[-1]) if prior else None)
@@ -152,7 +165,8 @@ The {len(PANEL)} issuers span {len(SECTORS)} broad sectors. Changes in company c
     if '@@' in page:
         raise ValueError('Unresolved template')
     (SITE/'index.html').write_text(page, encoding='utf-8')
-    locations = [BASE] + [BASE + ticker.lower() + '.html' for ticker in PANEL]
+    # The company pages now declare their PaperPe URLs as canonical.
+    locations = [BASE]
     entries = ''.join(f'<url><loc>{url}</loc><lastmod>{day}</lastmod></url>' for url in locations)
     (SITE/'sitemap.xml').write_text(f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{entries}</urlset>')
     path = Path('README.md')

@@ -83,7 +83,7 @@ def render(symbol, rows, day):
 <a href="{r[7]}">{money(first)} on {r[4]}</a> and
 <a href="{r[11]}">{money(last)} on {r[8]}</a>. These filings are {gap} days apart.</p>
 <p>{note}</p></section>"""
-    url = BASE + symbol.lower() + '.html'
+    url = 'https://paperpe.in/verify/' + symbol.lower()
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} | PaperPe Verify</title><link rel="canonical" href="{url}">
@@ -108,7 +108,7 @@ tbody tr:hover{{background:white}}.scroll{{overflow-x:auto}}:focus-visible{{outl
 <h1>{name} diluted EPS history</h1>
 <p>The earliest and latest annual filings show different diluted earnings per share in
 <strong>{count} of {len(rows)} comparable periods</strong>. The sample covers fiscal years ending from {rows[-1][3]} to {rows[0][3]}.</p>
-</div></header><main>{example}
+</div></header><main><a href="{url}">View {symbol} on PaperPe Verify</a>{example}
 <section><h2>Using {symbol} in a backtest?</h2><p>{check}</p>
 <a href="https://paperpe.in/verify?utm_source=issuer&amp;utm_campaign=verify19&amp;utm_medium={symbol}">See an example and the US$19 business study</a> · Proposed report only. No upload or payment.</section>
 <section><h2>Compare annual reports</h2>

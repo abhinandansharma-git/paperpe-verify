@@ -53,7 +53,11 @@ class Publication(unittest.TestCase):
         self.assertTrue(all(f'<summary>{s} · ' in page for s in SECTORS))
         names = {ticker.lower()+'.html' for ticker in PANEL}
         urls = ElementTree.parse(SITE/'sitemap.xml').findall('.//{*}loc')
-        self.assertEqual({u.text.rsplit('/',1)[-1] for u in urls}, names | {''})
+        self.assertEqual([u.text.rsplit('/',1)[-1] for u in urls], [''])
+        web=json.loads((ROOT/'web.json').read_text())
+        self.assertEqual(set(web['companies']),set(PANEL))
+        for symbol,company in web['companies'].items():
+            self.assertEqual(sorted(company['rows']),sorted([r[i] for i in (2,3,4,5,6,8,9,10)] for r in rows if r[0]==symbol))
         for name in names:
             self.assertIn(f'href="{name}"', page)
             html = (SITE/name).read_text(encoding='utf-8')

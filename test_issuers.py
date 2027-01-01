@@ -21,7 +21,7 @@ class IssuerPages(unittest.TestCase):
             for symbol in PANEL:
                 filename = f'{symbol.lower()}.html'
                 page = (site / filename).read_text(encoding='utf-8')
-                self.assertIn(f'rel="canonical" href="{BASE}{filename}"', page)
+                self.assertIn(f'rel="canonical" href="https://paperpe.in/verify/{symbol.lower()}"', page)
                 self.assertIn(f'href="{REPO}#the-proposed-report"', page)
                 self.assertIn('href="./"', page)
                 self.assertIn(f'utm_source=issuer&amp;utm_campaign=verify19&amp;utm_medium={symbol}', page)
