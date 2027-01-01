@@ -120,6 +120,16 @@ if __name__=='__main__':
         sync(api)
     except Exception as exc:
         import traceback
+        import re
+        response = getattr(exc,'response',None)
+        if response is not None:
+            print('Kaggle HTTP',response.status_code)
+            try:
+                msg=response.json().get('message','')
+                if isinstance(msg,str):
+                    print('API message:', re.sub(r'[A-Za-z0-9_.:/+=-]{22,}', '[removed]', msg[:220]).replace('::',' '))
+            except ValueError:
+                print('Non-JSON response')
         print('Notebook check failed',type(exc).__name__,getattr(exc,'status_code',None),
               [f.lineno for f in traceback.extract_tb(exc.__traceback__) if f.filename.endswith('study_notebook.py')])
         raise SystemExit(1)
