@@ -49,13 +49,29 @@ class MirrorTests(unittest.TestCase):
 
     def test_public_checks(self):
         data = m.package('kaggle', 'owner', self.folder)
-        with patch.object(m, 'download', side_effect=[URLError('indexing'), *data.values()]), \
+        with patch.object(m, 'kaggle_matches', side_effect=[URLError('indexing'), True]), \
                 patch.object(m.time, 'sleep') as wait:
             m.verify('kaggle', self.ref, data)
             wait.assert_called_once()
         with patch.object(m, 'hub_matches', return_value=False), patch.object(m.time, 'sleep'), \
                 self.assertRaises(RuntimeError):
             m.verify('huggingface', self.ref, data)
+
+    def test_metadata_only(self):
+        data = m.package('kaggle','paperpe', self.folder)
+        listing = dict(currentVersionNumber=2,totalBytes=sum(map(len,data.values())),
+                       versions=[dict(versionNumber=2,status='Ready',versionNotes=m.version_note(data))])
+        files=[dict(name=k, totalBytes=len(v)) for k,v in data.items()]
+        def read(req, **kwargs):
+            self.assertEqual(req.full_url, 'https://api.kaggle.com/v1/datasets/list/'+m.kaggle_card.REF)
+            return io.BytesIO(json.dumps(dict(datasetFiles=files)).encode())
+        with patch.object(m.kaggle_card,'read_listing',return_value=listing), patch.object(m,'urlopen',side_effect=read):
+            self.assertTrue(m.kaggle_matches(m.kaggle_card.REF,data))
+            files[0]['totalBytes']+=1
+            self.assertFalse(m.kaggle_matches(m.kaggle_card.REF,data))
+        for name in m.FILES:
+            self.assertNotEqual(m.version_note(data), m.version_note({**data,name:b'x'+data[name][1:]}))
+        self.assertFalse(hasattr(m,'download'))
 
     def test_skip_unchanged_kaggle(self):
         api = Mock()
@@ -65,7 +81,8 @@ class MirrorTests(unittest.TestCase):
         data = m.package('kaggle', 'paperpe', self.folder)
         modules = {'kaggle': SimpleNamespace(api=api)}
         target = json.loads((self.folder/'dataset-metadata.json').read_text(encoding='utf-8'))
-        with patch.dict(sys.modules, modules), patch.object(m, 'download', side_effect=list(data.values())), \
+        target.update(currentVersionNumber=2, versions=[dict(versionNumber=2,versionNotes=m.version_note(data))])
+        with patch.dict(sys.modules, modules), patch.object(m, 'kaggle_matches', return_value=True), \
                 patch.object(m.kaggle_card, 'read_public', return_value=target), \
                 patch.object(m.kaggle_card, 'read_listing', return_value=target):
             m.kaggle(m.kaggle_card.REF, self.folder, data)
@@ -81,11 +98,10 @@ class MirrorTests(unittest.TestCase):
         api.dataset_list_files.return_value = SimpleNamespace(
             files=[SimpleNamespace(name=f) for f in m.FILES], next_page_token='', error_message='')
         data = m.package('kaggle', 'paperpe', self.folder)
-        digest = m.hashlib.sha256(data['panel.csv']).hexdigest()[:12]
-        version = dict(versionNumber=2, versionNotesNullable=f'Refresh annual diluted EPS panel {digest}')
+        version = dict(versionNumber=2, versionNotesNullable=m.version_note(data))
         listing = dict(versions=[version], currentVersionNumber=1)
         with patch.dict(sys.modules, {'kaggle': SimpleNamespace(api=api)}), \
-                patch.object(m, 'download', return_value=b'old'), patch.object(m, 'verify') as verify, \
+                patch.object(m, 'verify') as verify, \
                 patch.object(m.kaggle_card, 'read_public'), patch.object(m.kaggle_card, 'sync') as sync, \
                 patch.object(m.kaggle_card, 'read_listing', return_value=listing):
             m.kaggle(m.kaggle_card.REF, self.folder, data)

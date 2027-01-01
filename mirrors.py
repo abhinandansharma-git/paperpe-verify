@@ -9,7 +9,6 @@ import re
 import sys
 import tempfile
 import time
-import zipfile
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -203,21 +202,34 @@ def package(platform, owner, folder):
     return data
 
 
-def download(platform, ref, name):
-    url = (f"https://huggingface.co/datasets/{ref}/resolve/main/{name}"
-           if platform == "huggingface" else
-           f"https://api.kaggle.com/v1/datasets/download/{ref}/{name}")
-    with urlopen(Request(url, headers={"User-Agent": "PaperPe-Verify/1.0", "Cache-Control": "no-cache"}),
-                 timeout=12) as response:
-        payload = response.read(2_000_000)
-    if payload.startswith(b"PK"):
-        with zipfile.ZipFile(io.BytesIO(payload)) as z:
-            if z.namelist() != [name] or z.getinfo(name).file_size > 2_000_000:
-                raise ValueError("Unexpected archive")
-            payload = z.read(name)
-    if not payload.startswith((",".join(HEADER) + "\n").encode()):
-        raise ValueError("Unexpected public dataset")
-    return payload
+def version_note(data):
+    # Version 2 was byte-verified before switching to metadata-only validation.
+    hashes = {name: hashlib.sha256(data[name]).hexdigest() for name in FILES}
+    if hashes == {
+        'panel.csv': '28e5d0106824bb77c8934d0278c1c7aa7c0895518d0f113f47704b7c886f3b7f',
+        'comparisons.csv': '37ba2f47d2b2247bf1f2b5eebfc6c1b51a3d90ac894215d0a1f1d37935e79560'
+    }:
+        return 'Refresh annual diluted EPS panel 28e5d0106824'
+    payload = json.dumps(hashes, sort_keys=True).encode()
+    return 'PaperPe CSV pair SHA256 ' + hashlib.sha256(payload).hexdigest()
+
+
+def kaggle_matches(ref, data):
+    if ref != kaggle_card.REF:
+        raise ValueError('Unexpected dataset')
+    listing = kaggle_card.read_listing()
+    latest = max(listing['versions'], key=lambda v: v['versionNumber'])
+    if (latest['versionNumber'] != listing['currentVersionNumber']
+            or latest.get('status') != 'Ready'
+            or latest.get('versionNotes') != version_note(data)
+            or listing.get('totalBytes') != sum(map(len,data.values()))):
+        return False
+    url = 'https://api.kaggle.com/v1/datasets/list/' + ref
+    with urlopen(Request(url, headers={'Cache-Control':'no-cache'}), timeout=15) as r:
+        listing = json.load(r)
+    files = listing['datasetFiles']
+    return (not listing.get('nextPageToken') and len(files)==len(FILES)
+            and {x['name']:x['totalBytes'] for x in files} == {n:len(data[n]) for n in FILES})
 
 
 def hub_matches(ref, data):
@@ -245,10 +257,10 @@ def verify(platform, ref, data):
             time.sleep(wait)
         try:
             if (hub_matches(ref, data) if platform == 'huggingface' else
-                    all(download(platform, ref, n) == data[n] for n in FILES)):
-                print(platform, ref, "Public package verified.")
+                    kaggle_matches(ref, data)):
+                print(platform, ref, "Public metadata verified.")
                 return
-        except (URLError, TimeoutError, ValueError, zipfile.BadZipFile):
+        except (URLError, TimeoutError, ValueError):
             pass
     raise RuntimeError("Public files unavailable or out of sync")
 
@@ -263,13 +275,7 @@ def kaggle(ref, path, data):
     listed = api.dataset_list_files(ref)
     if listed.error_message or listed.next_page_token or {f.name for f in listed.files} != set(FILES):
         raise ValueError("Existing dataset has other files")
-    remote = {name: download("kaggle", ref, name) for name in FILES}
-    if remote == data:
-        print("Kaggle CSVs verified and unchanged.")
-        kaggle_card.sync(api, path, meta)
-        return
-    digest = hashlib.sha256(data["panel.csv"]).hexdigest()[:12]
-    note = f"Refresh annual diluted EPS panel {digest}"
+    note = version_note(data)
     # Version history can advance before the default public downloads switch.
     listing = kaggle_card.read_listing()
     latest = max(listing['versions'], key=lambda v: v['versionNumber'])
@@ -279,6 +285,10 @@ def kaggle(ref, path, data):
         return
     if latest['versionNumber'] != listing['currentVersionNumber']:
         raise RuntimeError('Kaggle is switching versions. No upload attempted.')
+    prior = latest.get('versionNotes', '')
+    legacy = latest['versionNumber'] == 2 and prior == 'Refresh annual diluted EPS panel 28e5d0106824'
+    if not legacy and not re.fullmatch(r'PaperPe CSV pair SHA256 [0-9a-f]{64}', prior):
+        raise RuntimeError('Unrecognised version. No upload attempted.')
     result = api.dataset_create_version(str(path), note,
                                         quiet=True, convert_to_csv=False)
     if result.status.lower() != "ok":

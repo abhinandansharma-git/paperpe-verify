@@ -15,6 +15,7 @@ jobs:
   update:
     outputs:
       revision: ${{ steps.revision.outputs.sha }}
+      changed: ${{ steps.revision.outputs.changed }}
     if: github.repository == 'abhinandansharma-git/paperpe-verify' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -35,7 +36,14 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh annual diluted EPS comparisons"
           git push origin HEAD:main
       - id: revision
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if git diff --quiet "$GITHUB_SHA" HEAD -- research/panel.csv research/comparisons.csv; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "CSV pair unchanged. Scheduled mirror jobs skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
           path: _site
@@ -56,6 +64,7 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
   datasets:
     needs: [update, deploy]
+    if: needs.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
     strategy:
@@ -101,7 +110,7 @@ jobs:
             exit 0
           fi
           "$RUNNER_TEMP/publisher/bin/python" -B mirrors.py "$target"
-          if [ "$target" = kaggle ]; then
+          if [ "$target" = kaggle ] && [ "${{ needs.update.outputs.changed }}" = true ]; then
             "$RUNNER_TEMP/publisher/bin/python" -B study_notebook.py
           fi
-          echo "**$target** · Public dataset verified." >> "$GITHUB_STEP_SUMMARY"
+          echo "**$target** · Public metadata verified without downloading files." >> "$GITHUB_STEP_SUMMARY"

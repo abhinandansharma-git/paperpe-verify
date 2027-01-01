@@ -17,7 +17,7 @@ Kaggle's public listing and metadata endpoints can refresh at different times. C
 
 The Hub uses JSON Lines representations of the same two tables to keep ten-digit CIK strings intact. Both original CSVs remain available. Run the row-equivalence tests before publishing.
 
-Kaggle publication is restricted to public dataset 15064684. The publisher checks the two CSVs, updates a data version only for changed files and synchronizes the educational description, field documentation, tags, provenance and weekly cadence independently. Preserve existing access and license. Check public metadata before retrying a failed update. The publisher never starts notebook compute. The example runs locally with Python’s standard library. Automated CSV integrity checks may contribute to Kaggle download counts. Monitor public metadata and GitHub referral aggregates separately from the original purchase-intent study.
+Kaggle publication is restricted to public dataset 15064684. The publisher checks the two CSVs, updates a data version only for changed files and synchronizes the educational description, field documentation, tags, provenance and weekly cadence independently. Preserve existing access and license. Check public metadata before retrying a failed update. The publisher never starts notebook compute. The example runs locally with Python’s standard library. Checks use version notes and file sizes on Kaggle and blob IDs on Hugging Face. They never fetch remote dataset files. Kaggle verification cannot independently establish remote byte equality. Historical counts include possible automation. Monitor public metadata and GitHub referral aggregates separately from the original purchase-intent study.
 
 Local checks from the repository root
 
